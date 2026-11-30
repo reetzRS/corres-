@@ -1,0 +1,17 @@
+{
+  "name": "corridas-p2p",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "test": "hardhat test",
+    "node": "hardhat node",
+    "deploy:local": "hardhat run scripts/deploy.js --network localhost"
+  },
+  "devDependencies": {
+    "@nomiclabs/hardhat-ethers": "2.2.3",
+    "@openzeppelin/contracts": "4.9.6",
+    "ethers": "5.8.0",
+    "hardhat": "2.26.3",
+    "solc": "0.8.17"
+  }
+}

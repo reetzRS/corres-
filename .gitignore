@@ -1,0 +1,6 @@
+node_modules/
+artifacts/
+cache/
+coverage/
+deployment.localhost.json
+/implementation-plan.md
