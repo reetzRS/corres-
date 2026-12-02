@@ -4,7 +4,7 @@ Protótipo de solicitação e pagamento de corridas com ETH de teste. Cada corri
 
 ## Executar localmente
 
-Com Node.js 22 ou superior e npm, instale as dependências fixadas no lockfile e execute a suíte de testes.
+Com Node.js 22.12 ou superior e npm, instale as dependências fixadas no lockfile e execute a suíte de testes.
 
 ```sh
 npm ci
@@ -26,6 +26,92 @@ Recarregar um cliente preserva as corridas enquanto o nó estiver rodando. Ao en
 6. Cancelamento e expiração creditam a tarifa ao passageiro. O beneficiário chama `Ride.withdraw()` diretamente para receber o crédito em uma transação separada. A factory não recebe a tarifa e não pode redirecionar o crédito. Aceite, início, conclusão e cancelamento também permanecem diretamente na corrida: numa chamada encaminhada pela factory, `msg.sender` seria o endereço dela.
 
 O vencimento do prazo não executa transações automaticamente. Na demonstração, se o passageiro não confirmar uma corrida realizada, a expiração também o reembolsa; essa política não resolve disputas sobre prestação do serviço.
+
+## Executar o frontend
+
+A interface React/TypeScript está em `frontend/`, como workspace npm. O [estudo visual fornecido](https://corres-estudo-visual-rs.leftskunk8.chatgpt.site/) orienta a aparência inicial; os IDs e nomes das zonas permanecem os de `shared/protocol.json`, conforme decidido: Centro (1), Campus (2), Estação (3) e Parque (4).
+
+```sh
+npm run frontend
+```
+
+Abra `http://127.0.0.1:5173/?demo=1` para revisar a aparência sem nó ou extensão de carteira. Esse modo tem exemplos explicitamente identificados, permite navegar, filtrar, consultar detalhes e revisar o formulário; não cria corridas, não assina autorizações e não simula transferências nem conexão de carteiras fictícias. O arquivo `src/config/examples.ts` fica separado da integração real.
+
+Para usar os contratos, mantenha três terminais:
+
+1. `npm run node` — mantém o nó local ativo.
+2. `npm run deploy:local` — gera o manifest e habilita a segunda conta como motorista.
+3. `npm run frontend` — abra `http://127.0.0.1:5173/`, sem `?demo=1`.
+
+Use uma carteira com extensão compatível com Ethereum. Selecione Hardhat local, chain ID `31337`, RPC `http://127.0.0.1:8545`; o modal também oferece a troca/adição da rede com aprovação do usuário. Use contas do seu nó local para experimentar. O papel é definido por corrida: qualquer conta pode pedir, enquanto o aceite exige habilitação e uma conta diferente da do passageiro. A administração de motoristas continua no script administrativo.
+
+O Vite serve o manifest local diretamente em `/deployment.json`; depois de reiniciar o nó, execute outro deploy e recarregue a página. Bytecode e bloco de implantação são conferidos antes de carregar as corridas. Uma implantação configurada e indisponível produz um erro visível; a interface não substitui silenciosamente dados reais por exemplos.
+
+Em desenvolvimento, a rede padrão é localhost; em build, Sepolia. Para testar o frontend com uma implantação Sepolia existente, configure `frontend/.env.local` conforme `frontend/.env.example`, ou execute `VITE_NETWORK=sepolia npm run frontend`. O RPC de leitura funciona sem carteira. A conexão da carteira é necessária para assinaturas e transações.
+
+```sh
+npm run frontend:check
+npm run frontend:test
+npm run frontend:e2e
+npm run frontend:build
+```
+
+O build estático fica em `frontend/dist/`. O manifest da rede escolhida é incorporado como `deployment.json`; se ainda não existir, o arquivo será `null` e a versão construída ficará em prévia sem transações. Para a entrega funcional pública, implante em Sepolia antes de construir/publicar e confira se o manifest contém o endereço correto. Configure `VITE_PUBLIC_RPC_URL` para um endpoint de leitura público com CORS e logs históricos; o endpoint padrão deve ser validado antes da hospedagem. `VITE_BASE_PATH` permite publicação sob um subdiretório; as rotas usam hash e sobrevivem a recarga em hosts estáticos.
+
+## Arquitetura do frontend e guia de manutenção
+
+O objetivo é permitir revisões com o designer sem reescrever a integração. As camadas têm responsabilidades distintas:
+
+| Camada | Arquivos/pastas | Responsabilidade |
+| --- | --- | --- |
+| Composição | `src/app/` | Providers, carregamento da configuração, layout principal e navegação por hash. |
+| Componentes visuais | `src/components/` | Marca, modal acessível, avisos, cabeçalhos, rota e links do explorador. Não enviam transações. |
+| Funcionalidades | `src/features/booking`, `rides`, `wallet`, `transactions`, `help` | Formulário, ofertas, minhas corridas, detalhe, ações, carteira, revisão de operações e ajuda. |
+| Domínio | `src/domain/` | Tipos, permissões, estados, comparação de valores e conversão exata entre ETH e wei. Sem React ou chamadas RPC. |
+| Serviços | `src/services/` | Leitura dos contratos e eventos, envio de ações, autorização EIP-712, confirmação em RPC fixo e tradução de erros. |
+| Configuração | `src/config/` | Validação do manifest, seleção da rede, links e exemplos exclusivamente visuais. |
+| Estilos | `src/styles/` | Tokens, elementos básicos, layout, corridas e superfícies de modal. |
+
+O fluxo é: telas consomem providers/hooks; as regras de permissão vêm do domínio; a comunicação com os contratos passa por `RideGateway`. Não instancie contratos dentro de novos componentes visuais nem mantenha um segundo estado de corridas nas telas. Inputs, filtros e assinaturas temporárias podem ser locais; fundos, papéis, prazos e estados vêm da blockchain.
+
+### Onde fazer cada alteração
+
+| Alteração desejada | Ponto de entrada |
+| --- | --- |
+| Cores, fontes e espaçamento compartilhado | `src/styles/tokens.css` |
+| Botões, formulários, foco e avisos | `src/styles/base.css` e `src/components/` |
+| Cabeçalho, rodapé, navegação e breakpoints gerais | `src/app/App.tsx`, `src/styles/layout.css` |
+| Cartaz azul/rosa e seu SVG | `src/features/booking/RoutePoster.tsx` |
+| Campos e revisão de uma nova corrida | `src/features/booking/BookingForm.tsx` |
+| Linhas, filtros e estados das corridas | `src/features/rides/`, `src/styles/rides.css` |
+| Detalhe lateral e ações por participante | `RideDetail.tsx` para apresentação; `RideActions.tsx` para orquestração; `domain/rides.ts` para permissões |
+| Modais de carteira e de operação | `features/wallet/WalletModal.tsx`, `features/transactions/OperationsProvider.tsx`, `styles/overlays.css` |
+| Texto de ajuda e instruções | `features/help/HelpPage.tsx` |
+| Mensagens de falha | `src/services/errors.ts` |
+| Regras, estados, zonas ou assinatura | Primeiro contratos e `shared/protocol.json`; depois testes, ABIs e integração |
+| Descoberta e atualização por eventos | `src/services/rideGateway.ts` e `features/rides/useRideData.ts` |
+
+Os caminhos desta tabela são relativos a `frontend/src`, salvo quando começam com `src/` ou `shared/`. A fonte de verdade de IDs de zonas, enum e schema de assinatura é `shared/protocol.json`; não duplique esse catálogo no JSX. As fontes Open Sans/Open Sans Condensed foram preservadas da referência, com licença e créditos em `frontend/public/fonts/`.
+
+### Estado, sincronização e transações
+
+- `RuntimeProvider` carrega e valida somente o manifest da rede escolhida. O código de Vite lê apenas variáveis públicas `VITE_*`; a `.env` de implantação da raiz não é carregada no bundle. `?demo=1` evita a leitura da implantação e mantém operações bloqueadas.
+- `WalletProvider` trata o provedor EIP-1193 da extensão, conexão, `accountsChanged` e `chainChanged`. A consulta usa RPC independente da extensão. Rede incorreta bloqueia ações e permite solicitar troca de rede.
+- `RideGateway.snapshot()` consulta logs da factory e das instâncias em intervalos de até 1.000 blocos, com concorrência limitada. Os eventos acionam a reconstrução e as leituras usam o mesmo bloco. O checkpoint só avança depois de todas as consultas terem sucesso. Uma reorganização invalida o checkpoint e reconstrói o histórico em memória.
+- `useRideData` serializa pedidos de atualização e descarta respostas de contas antigas. Os listeners são removidos no cleanup. Recarregar a página reconstrói corridas confirmadas a partir dos logs; não depende de `localStorage` para fundos ou histórico.
+- As permissões usam o timestamp do último bloco. `Countdown` apenas interpola a exibição; não libera ações, não expira a corrida e não credita fundos pelo relógio do navegador.
+- `OperationsProvider` separa revisão, aprovação, envio, confirmação, assinatura e falha; impede duplicar a operação em andamento e oferece acompanhamento em segundo plano. `services/confirmation.ts` acompanha o hash no RPC de leitura fixo, reconhece substituição/cancelamento pelo nonce e limita a espera a três minutos. Trocar de rede na extensão não troca o RPC usado para acompanhar uma transação já enviada.
+- A assinatura EIP-712 é produzida com motorista e prazo relidos do contrato. Ela pode ser copiada e colada pelo motorista. O detalhe descarta o campo local quando conta, rede, corrida, estado ou prazo mudam. Não se encaminham ações de passageiro/motorista pela factory; somente a expiração usa essa entrada.
+
+A abordagem atende ao volume de demonstração. Para um histórico grande, será necessário evoluir paginação, cache e indexação. Uma confirmação não é finalização irreversível. Se o acompanhamento falhar ou atingir o limite, consulte o hash e atualize os dados antes de reenviar; uma transação pendente não é cancelada pelo fechamento do modal.
+
+### Testes do frontend
+
+`frontend:test` usa Vitest/Testing Library para dinheiro com precisão de wei, permissões e limites de prazo, prévia sem transações e acompanhamento de confirmações/substituições. `frontend:check` executa TypeScript estrito e ESLint, incluindo regras de hooks.
+
+`frontend:e2e` usa Playwright com Google Chrome instalado (`PLAYWRIGHT_CHANNEL` permite selecionar outro canal instalado). O teste inicia e encerra um nó exclusivo em `127.0.0.1:18545` e Vite em `127.0.0.1:4173`, com manifests em uma pasta temporária. Ele falha se a porta do nó já estiver ocupada e não sobrescreve o deploy local do desenvolvedor. As carteiras são adaptadores EIP-1193 de teste para contas desbloqueadas desse nó; assinaturas, transações, eventos e pagamentos são executados nos contratos reais locais. Esse adaptador não faz parte do bundle de produção.
+
+Os cenários cobrem layout em desktop/360 px, ausência de rolagem horizontal, ciclo com duas carteiras e atualização automática entre clientes, autorização de embarque, pagamento e retirada, cancelamento, expiração pela factory, reembolso, recuperação após recarga, mudanças de conta/rede e acompanhamento de transação durante troca de rede. A validação com extensão e RPC de Sepolia ocorre na etapa de publicação pública.
 
 ## Integração com o frontend
 
@@ -71,7 +157,7 @@ Assinar não envia transação nem paga gas. A autorização só funciona na red
 
 Capture os eventos por listeners ou polling dos logs, inclusive quando a transação foi enviada por outro cliente. O evento de expiração é emitido pela corrida mesmo quando a transação foi enviada à factory. Não dependa apenas de eventos decodificados com a ABI da factory no recibo: use a ABI de `Ride` para seus logs. Após confirmação, releia o estado; trate reorganizações e descarte listeners e dados antigos ao trocar conta ou rede. Consulte timestamps de novos blocos para determinar quais prazos venceram.
 
-Ensaio de integração: abrir dois perfis de navegador, criar a corrida como passageiro e aceitar como motorista no outro perfil. A primeira tela deve mudar sem recarga manual. Repetir para expiração pela factory e retirada direta do crédito pelo passageiro. Esse ensaio da interface permanece pendente até a integração do frontend.
+Ensaio de integração: abrir dois perfis de navegador, criar a corrida como passageiro e aceitar como motorista no outro perfil. A primeira tela deve mudar sem recarga manual. Repetir para expiração pela factory e retirada direta do crédito pelo passageiro. O cenário está automatizado localmente nos testes de navegador; repetir com a implantação Sepolia antes da entrega pública.
 
 ## Preparar e implantar em Sepolia
 
@@ -115,4 +201,4 @@ Substitua o endereço do exemplo por uma carteira válida. O comando lê o manif
 
 Os participantes precisam de ETH de teste para as próprias transações, além do depósito do passageiro. O cadastro usa somente o endereço público do motorista; nenhuma chave deve ser enviada ao administrador. A habilitação manual deve ser combinada antes da avaliação.
 
-O plano completo está em [implementation-plan.md](implementation-plan.md). Frontend, hospedagem em nuvem e implantação efetiva em Sepolia seguem como próximas entregas; formulário, apresentação e vídeo ficam para depois.
+O plano completo está em [implementation-plan.md](implementation-plan.md). O frontend está implementado e integrado localmente; hospedagem em nuvem e implantação efetiva em Sepolia seguem como próximas entregas. Formulário, apresentação e vídeo ficam para depois.

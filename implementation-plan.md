@@ -12,16 +12,16 @@ A inspiração é o caso **Peer-to-peer ride-hailing**, que começa na página 4
 
 Fonte obrigatória: [2026-2-Especificação do Projeto Final.pdf](<2026-2-Especificação do Projeto Final.pdf>), seção “Requisitos do projeto”, páginas 1–2. Esta revisão trata da construção, testes e publicação da dApp. Formulário sobre o problema, apresentação/slides e vídeo de testes ficam para depois da conclusão da aplicação e da hospedagem, conforme o escopo definido pelo usuário.
 
-**Resultado atualizado em 02/12/2026: conformidade técnica parcial da dApp.** Modifiers, criação de contratos, chamada factory → corrida e testes estão implementados. Frontend, reação visual aos eventos, implantação efetiva em Sepolia e hospedagem pública continuam pendentes. O usuário informou que o remoto acompanha o estado local anterior; os novos commits desta etapa são apenas locais.
+**Resultado atualizado em 02/12/2026: dApp implementada e validada localmente; publicação pública pendente.** Frontend modular, modifiers, criação de contratos, chamada factory → corrida, reação da interface aos eventos e testes estão implementados. Restam a implantação efetiva em Sepolia, o ensaio público com extensão de carteira e a hospedagem em nuvem. Os commits desta etapa são locais.
 
 | Item do PDF | Exigência técnica | Situação atual | Ação e evidência necessárias |
 | --- | --- | --- | --- |
-| 1 — interface | Uma ou mais interfaces para interagir com o contrato. | Pendente: não existe frontend. | Implementar os fluxos de carteira e corridas; executar o ciclo pela interface, sem console. |
+| 1 — interface | Uma ou mais interfaces para interagir com o contrato. | Atendido localmente: frontend React/TypeScript com conexão de carteira, solicitação, ofertas, minhas corridas, detalhe e ciclo completo de transações. | Repetir o ciclo pela interface após implantar em Sepolia; preservar a separação entre apresentação, domínio e serviços nas revisões do design. |
 | 1 — acesso HTTP | Acesso em máquina do Labgrad3 ou nuvem pública. Para este projeto, o usuário escolheu nuvem pública. | Pendente: não há configuração de hospedagem nem URL registrada. | Publicar o frontend em hospedagem pública HTTPS e validar acesso em outro computador. HTTPS atende ao acesso web solicitado. |
 | 1 — blockchain | Implantar os contratos na rede de teste **Sepolia**. | Preparação implementada: scripts suportam Sepolia, com validação de configuração, chain ID e saldo. Implantação pública pendente; não há manifest Sepolia publicado. | Configurar e executar deploy em Sepolia e registrar endereços, chain ID e transações. Outra testnet não substitui essa exigência. |
 | 1 — código | Disponibilizar todos os códigos via GitHub. | O usuário informa que o remoto acompanha o código local anterior. Os commits desta etapa são locais; a publicação da versão completa fica para a entrega. | Confirmar publicação e acesso ao código de contratos, frontend, testes, scripts e configuração sem segredos, na versão entregue. |
 | 2 | Usar modifiers para verificações iniciais de funções. | Atendido por inspeção: `Ride.beforeDeadline` valida estado e prazo em `accept`, `start` e `complete`; `withdraw` usa `nonReentrant`. | Preservar os modifiers e demonstrar sua aplicação nos testes. Não é obrigatório que cada contrato declare um modifier próprio. |
-| 3 | Emitir eventos **e capturá-los na interface, com reação observável**. | Parcial: factory e corridas emitem eventos; não há interface para capturá-los. A leitura de logs no teste não cumpre a parte da interface. | Implementar assinatura ou polling de logs, reconciliar estados e atualizar a tela após uma ação feita por outra carteira. |
+| 3 | Emitir eventos **e capturá-los na interface, com reação observável**. | Atendido localmente: o frontend captura logs em novos blocos e atualiza o estado; testes de navegador com duas carteiras demonstram a reação sem recarga manual. | Preservar os testes de sincronização e repetir o ensaio com RPC e contratos de Sepolia. |
 | 4 — criação | Contrato principal funcionar como factory e criar novos contratos. | Atendido por inspeção: `RideFactory.createRide` executa `new Ride` e encaminha o depósito. | Preservar teste de instâncias distintas e isolamento de estado e fundos. |
 | 4 — chamada | Contrato principal fazer chamadas a um contrato criado por ele. | Atendido: `expireRide(address)` valida o registro e chama `Ride.expire()`. Testes e ensaio local comprovam a transação factory → corrida, com crédito e retirada pelo passageiro. | Preservar cobertura de origem, prazos, estados terminais, evento, isolamento e reembolso; integrar essa entrada ao frontend. |
 | 5 | Utilizar ferramenta de testes unitários. | Atendido e executado: Hardhat/Mocha, com 25 testes passando para contratos, protocolo, deploy e administração. | Manter `npm test` reproduzível e adicionar cobertura das mudanças pendentes. A gravação do vídeo fica para a etapa posterior. |
@@ -32,7 +32,7 @@ Os requisitos acima são obrigatórios. A escolha de React/TypeScript/Vite, a di
 
 **Validação da implementação em 02/12/2026:** 25 testes passando; ABIs exportadas e comparadas aos artefatos compilados; ensaio dos comandos reais contra nó Hardhat local com deploy, criação de corrida, expiração pela factory, retirada do passageiro e habilitação/repetição/revogação de motorista. O nó temporário foi encerrado após o ensaio. Não houve deploy público nem alteração de frontend ou hospedagem nesta etapa.
 
-## Plano de execução técnica — 02/12/2026
+## Plano de execução técnica do backend — 02/12/2026
 
 Escopo autorizado nesta etapa: expiração pela factory, testes dessa integração, contrato de integração com o frontend e preparação para Sepolia. Frontend, hospedagem, formulário, slides e vídeo seguem em paralelo ou em etapas posteriores. O deploy público exige configuração de RPC, carteira e saldo; preparar scripts não significa que os contratos já estejam publicados.
 
@@ -42,6 +42,19 @@ Escopo autorizado nesta etapa: expiração pela factory, testes dessa integraç�
 4. **Validação e commits locais:** executar os testes e um ensaio local dos scripts, documentar comandos e limites, registrar dependências reproduzíveis e separar os commits de plano, contratos e integração/deploy. Não incluir segredos nem enviar commits ao remoto nesta etapa.
 
 Critério de conclusão desta etapa: expiração factory → corrida demonstrada nos testes, configuração de integração exportável sem frontend, deploy e administração ensaiados localmente e commits locais criados. A publicação efetiva em Sepolia e a validação da dApp em nuvem permanecem identificadas como entregas posteriores.
+
+## Implementação inicial do frontend — 02/12/2026
+
+Referência visual fornecida: [Corres — estudo de interface](https://corres-estudo-visual-rs.leftskunk8.chatgpt.site/). A implementação inicial preserva marca, cores, fontes e composição, com catálogo atual mantido por decisão do usuário: Centro (1), Campus (2), Estação (3) e Parque (4). O estudo publicado segue como referência para revisões com o designer; nesta etapa o trabalho é no repositório local.
+
+- **Modularização:** `frontend/src/app` compõe providers e rotas; `components` contém elementos visuais; `features` separa solicitação, corridas, carteira, transações e ajuda; `domain` contém tipos e permissões; `services` concentra a blockchain e o acompanhamento; `config` valida implantação e isola exemplos; `styles` separa tokens, layout, corridas e modais.
+- **Fluxo funcional:** criação financiada, descoberta/aceite, assinatura EIP-712 pelo passageiro, cópia/colagem pelo motorista, início, conclusão, cancelamento, expiração pela factory e retirada direta do crédito. Conta e rede da extensão atualizam as permissões; acompanhar uma transação enviada usa RPC fixo independente de trocas da carteira.
+- **Sincronização:** consulta paginada dos eventos, leituras em um bloco consistente, checkpoint em memória confirmado somente após sucesso, detecção de reorganização e reconciliação após recarga. O relógio visual não altera estados nem libera ações antes do timestamp da rede.
+- **Prévia para o designer:** `npm run frontend`, URL `http://127.0.0.1:5173/?demo=1`. Exemplos identificados, revisão de formulário e detalhes sem carteiras fictícias conectadas, transações simuladas ou transferências. Sem manifest no build, a interface fica nessa prévia; falha de RPC de uma implantação existente aparece como erro, sem trocar por exemplos.
+- **Documentação:** o README contém comandos, mapa de responsabilidades, tabela de arquivos para cada tipo de alteração, variáveis públicas, comportamento de sincronização, confirmação e limitações. As fontes preservadas da referência têm licença e créditos no diretório público de fontes.
+- **Validação:** 25 testes de backend, 19 testes de frontend e 4 cenários de navegador passando; TypeScript estrito, ESLint e build estático. Chrome validou desktop e viewport de 360 px, ciclo completo com duas carteiras, atualização entre clientes, autorização, pagamento, cancelamento, expiração e reembolso, recuperação do histórico e mudanças de conta/rede, inclusive durante transação pendente. As carteiras de teste são adaptadores EIP-1193 que executam operações nos contratos de um nó temporário isolado.
+
+Publicação em nuvem, implantação real em Sepolia e ensaio com extensão/RPC públicos permanecem para a etapa de entrega. Slides, formulário e vídeo continuam fora desta implementação.
 
 ## Escopo da demonstração
 
@@ -69,12 +82,12 @@ Critério de conclusão desta etapa: expiração factory → corrida demonstrada
 
 ## Situação atual e lacunas identificadas
 
-O repositório contém `RideFactory`, `Ride`, ABIs e protocolo compartilhados, scripts de deploy para localhost/Sepolia e administração de motoristas, lockfile e suíte de 25 testes executada. A preparação foi validada localmente; isso não substitui o ensaio na rede pública nem a validação da interface.
+O repositório contém contratos, frontend funcional modular, ABIs e protocolo compartilhados, scripts de deploy e administração, lockfile e testes de backend/frontend/navegador. O ciclo foi validado localmente pela interface; o ensaio público ainda depende da implantação em Sepolia e da hospedagem.
 
-- **Frontend ausente:** não há aplicação de interface nem scripts de desenvolvimento e build do front. O requisito precisa de arquitetura, telas, tratamento de falhas e validação próprios.
+- **Frontend implementado:** interface inicial baseada na referência, com integração real configurável e prévia visual separada. Revisões com o designer serão feitas sobre componentes e tokens documentados.
 - **Deploy público pendente:** `deploy:local` foi ensaiado e `deploy:sepolia` está preparado. Configurar RPC HTTPS, chave de teste e saldo para executar a implantação em Sepolia e gerar `deployments/sepolia.json`. A conta local padrão não é usada implicitamente na rede pública.
 - **Chamada da factory implementada:** `isRide` registra as instâncias e `expireRide` delega a expiração. Os testes preservam as autorizações e a retirada direta pelo passageiro, além de rejeitar endereços externos e corridas já liquidadas.
-- **Reação da interface a eventos ausente:** eventos emitidos e consultados nos testes são apenas parte do item 3. A implementação precisa atualizar uma tela aberta quando outra carteira altera uma corrida.
+- **Reação aos eventos validada localmente:** duas carteiras em perfis independentes atualizam a mesma corrida sem recarga manual. Repetir essa verificação na publicação em Sepolia.
 - **Publicação da versão final pendente:** o remoto acompanha a versão anterior conforme informado pelo usuário. Esta etapa cria commits locais; incluir o frontend e publicar a versão completa posteriormente.
 - **Acesso dos avaliadores:** habilitação de motoristas, disponibilidade de ETH de teste, RPC de leitura e hospedagem precisam fazer parte da entrega, com instruções reproduzíveis.
 - **Testes adicionais a completar:** ciclo de vida, permissões, reembolso, falha de transferência, assinatura com rede/motorista/prazo incorretos, expiração via factory e ferramentas de deploy/administração estão cobertos. Permanecem melhorias fora desta etapa: reentrância adversarial, limites de prazo para início/conclusão/cancelamento e disputa com duas transações de aceite pendentes; o teste atual de primeiro aceite é sequencial.
@@ -108,9 +121,9 @@ A confirmação pelo passageiro demonstra a regra de repasse, mas o contrato nã
 - **Interface** oferece conexão de carteira, formulário de criação, lista de ofertas, seção de minhas corridas e detalhe com status, prazo, tarifa e retirada. Exibe assinatura pendente, confirmação, rejeição e falhas como oferta já aceita. Mostra os valores usando as unidades da moeda e converte para wei sem aritmética de ponto flutuante.
 - **Dados públicos** incluem carteiras, valores, horários e zonas fictícias. Evitar dados pessoais, coordenadas, endereços residenciais e texto livre nos contratos e eventos.
 
-## Frontend funcional e estrutura proposta
+## Frontend funcional e estrutura implementada
 
-Usar React, TypeScript e Vite em `frontend/`. Manter ethers 5 na integração inicial para aproveitar a versão já fixada no projeto e evitar misturar APIs de versões diferentes. Fixar versões compatíveis de Node.js, React, TypeScript e Vite durante a implementação, registrar os lockfiles e documentar os comandos na raiz e no frontend.
+O frontend usa React, TypeScript, Vite e ethers 5 no workspace `frontend/`, com Node.js 22.12 ou superior. O lockfile é único na raiz. Comandos de execução, build e testes estão no README, junto do mapa de módulos para manutenção.
 
 ```text
 frontend/
@@ -119,10 +132,13 @@ frontend/
     components/   # controles, cartões, mensagens e estados reutilizáveis
     features/
       wallet/     # conexão, rede, conta e habilitação
-      rides/      # criação, ofertas, minhas corridas e detalhe
-    hooks/        # sincronização de dados e ciclo de transações
+      rides/      # ofertas, minhas corridas, detalhe, ações e sincronização
+      booking/    # formulário e cartaz de solicitação
+      transactions/ # revisão e acompanhamento de operações
+      help/       # instruções de uso
+    domain/       # tipos, permissões e conversões monetárias
     services/     # acesso aos contratos, eventos e assinatura EIP-712
-    config/       # catálogo de zonas e manifests públicos por rede
+    config/       # configuração pública e exemplos isolados; catálogo vem de shared/
     styles/       # estilos e regras responsivas
 ```
 
@@ -187,7 +203,7 @@ O plano descreve trabalho pendente, não uma declaração de que o frontend ou a
 | --- | --- | --- |
 | 1. Consolidar contratos e testes | Implementar RF11, executar a suíte existente, transformar lacunas da tabela de transições em testes e revisar assinaturas, retirada e isolamento entre instâncias. Fixar dependências e comandos reproduzíveis. | Testes passando, chamada factory → corrida comprovada, casos críticos cobertos e gas de criação medido. |
 | 2. Preparar configuração e deploy | Separar ambientes, adaptar scripts, gerar manifests e documentar habilitação de motoristas. Preparar conta e saldo na testnet. | Deploy local reproduzível e configuração pública sem segredos, pronta para o frontend. |
-| 3. Implementar frontend | Criar a estrutura proposta, as telas e toda a integração com contratos, eventos e carteira. | Fluxo completo na rede local, atualização por eventos originados em outro cliente, expiração via factory, recuperação após recarga, erros tratados e tipos/lint/build passando. |
+| 3. Frontend local implementado | Telas, componentes, domínio, serviços, carteira e eventos separados; guia de manutenção e testes automatizados. | Fluxo completo validado na rede local com duas carteiras, reação a eventos, recuperação após recarga, erros, tipos/lint/build e responsividade. |
 | 4. Integrar com testnet | Implantar e verificar contratos, habilitar motoristas e usar o manifest público no frontend. | Uma corrida concluída e retirada, uma cancelada e reembolsada e uma expirada e reembolsada na testnet, usando duas carteiras. |
 | 5. Publicar frontend e ensaiar avaliação | Configurar hospedagem e pipeline, publicar o build e executar o roteiro na URL final em outro computador. | URL HTTPS acessível, leitura sem carteira, operações com carteiras dos participantes e links do explorador funcionando. |
 | 6. Entregar código, evidências e documentação técnica | Publicar todo o código no GitHub; atualizar README, registrar versão, endereços, hashes e custos; conferir disponibilidade durante a avaliação. | Código acessível aos avaliadores e roteiro reproduzível com as instruções e o procedimento de habilitação. Formulário, slides/apresentação e vídeo ficam fora desta etapa de construção. |
@@ -205,4 +221,4 @@ O plano descreve trabalho pendente, não uma declaração de que o frontend ou a
 - Registrar hashes e evidências dos três cenários públicos, incluindo retirada efetiva do pagamento ou reembolso. Medir gas e custo em ETH de teste separadamente da tarifa. Testes locais continuam cobrindo os estados e limites que não precisam ser repetidos integralmente na testnet.
 - Confirmar que o artefato publicado não contém chaves privadas ou credenciais privadas e que o build público usa a rede e a factory da entrega. Disponibilidade do site e do RPC durante a avaliação faz parte da conclusão.
 
-As próximas entregas são integrar o frontend em desenvolvimento com `shared/protocol.json`, ABIs e manifest, configurar e executar o deploy em Sepolia e validar a aplicação pela URL pública. A revisão de arquitetura usa a tabela de transições para conferir permissões, prazos e saídas dos fundos; a entrega técnica só fica concluída depois do frontend funcional, publicação do código no GitHub e validação pela URL pública com contratos em Sepolia. Formulário, apresentação/slides e vídeo serão tratados posteriormente.
+As próximas entregas são revisar o design com o designer sobre a implementação modular, configurar e executar o deploy em Sepolia, construir com o manifest público e validar a aplicação pela URL em nuvem. A revisão de arquitetura usa a tabela de transições para conferir permissões, prazos e saídas dos fundos; a entrega técnica só fica concluída depois do frontend funcional, publicação do código no GitHub e validação pela URL pública com contratos em Sepolia. Formulário, apresentação/slides e vídeo serão tratados posteriormente.
