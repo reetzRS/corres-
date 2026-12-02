@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const { ethers, network } = require("hardhat");
 
 const fare = ethers.utils.parseEther("0.05");
-const State = { Open: 0, Accepted: 1, InProgress: 2, Completed: 3, Cancelled: 4, Expired: 5 };
+const { states: State, boardingAuthorization } = require("../shared/protocol.json");
 
 describe("Ride lifecycle", function () {
   let admin, passenger, driver, otherDriver, outsider, factory;
@@ -29,12 +29,11 @@ describe("Ride lifecycle", function () {
   async function signBoarding(ride, signer = passenger) {
     return signer._signTypedData(
       {
-        name: "Ride",
-        version: "1",
+        ...boardingAuthorization.domain,
         chainId: (await ethers.provider.getNetwork()).chainId,
         verifyingContract: ride.address,
       },
-      { StartRide: [{ name: "driver", type: "address" }, { name: "deadline", type: "uint256" }] },
+      boardingAuthorization.types,
       { driver: await ride.driver(), deadline: await ride.deadline() },
     );
   }
@@ -151,5 +150,76 @@ describe("Ride lifecycle", function () {
     await assert.rejects(rejecting.withdraw(ride.address), /ETH transfer failed/);
     await assertCredit(ride, rejecting.address);
     assert.ok((await ethers.provider.getBalance(ride.address)).eq(fare));
+  });
+
+  describe("Factory expiration", function () {
+    it("registers its rides and rejects zero addresses, accounts and rides from another factory", async function () {
+      const ride = await createRide();
+      assert.equal(await factory.isRide(ride.address), true);
+      const foreignFactory = await (await ethers.getContractFactory("RideFactory")).deploy(300, 300, 900);
+      const receipt = await (await foreignFactory.connect(passenger).createRide(1, 2, fare, { value: fare })).wait();
+      const foreignAddress = receipt.events.find((event) => event.event === "RideCreated").args.ride;
+
+      for (const address of [ethers.constants.AddressZero, outsider.address, factory.address, foreignAddress]) {
+        assert.equal(await factory.isRide(address), false);
+        await assert.rejects(factory.connect(outsider).expireRide(address), /Unknown ride/);
+      }
+      assert.equal(await ride.state(), State.Open);
+    });
+
+    for (const phase of ["open", "accepted", "in progress"]) {
+      it(`expires an ${phase} ride through the factory and refunds only its passenger`, async function () {
+        const ride = await createRide();
+        const untouched = await createRide();
+        if (phase !== "open") await (await ride.connect(driver).accept()).wait();
+        if (phase === "in progress") {
+          await (await ride.connect(driver).start(await signBoarding(ride))).wait();
+        }
+        const state = await ride.state();
+        await assert.rejects(factory.connect(outsider).expireRide(ride.address), /Deadline pending/);
+        assert.equal(await ride.state(), state);
+        assert.ok((await ride.credit()).isZero());
+
+        const deadline = (await ride.deadline()).toNumber();
+        await network.provider.send("evm_setNextBlockTimestamp", [deadline]);
+        const receipt = await (await factory.connect(outsider).expireRide(ride.address)).wait();
+        assert.equal((await ethers.provider.getBlock(receipt.blockNumber)).timestamp, deadline);
+        assert.equal(await ride.state(), State.Expired);
+        await assertCredit(ride, passenger.address);
+        const [event] = await ride.queryFilter(ride.filters.RideExpired(), receipt.blockNumber, receipt.blockNumber);
+        assert.equal(event.address, ride.address);
+        assert.equal(event.args.beneficiary, passenger.address);
+        assert.ok(event.args.amount.eq(fare));
+        assert.equal(await untouched.state(), State.Open);
+        assert.ok((await ethers.provider.getBalance(untouched.address)).eq(fare));
+        assert.ok((await ethers.provider.getBalance(factory.address)).isZero());
+        await assert.rejects(ride.connect(outsider).withdraw(), /Beneficiary only/);
+
+        const before = await passenger.getBalance();
+        const withdrawal = await (await ride.connect(passenger).withdraw()).wait();
+        const gas = withdrawal.gasUsed.mul(withdrawal.effectiveGasPrice);
+        assert.ok((await passenger.getBalance()).add(gas).sub(before).eq(fare));
+        assert.ok((await ride.credit()).isZero());
+        await assert.rejects(ride.connect(passenger).withdraw(), /No credit/);
+        await assert.rejects(factory.connect(outsider).expireRide(ride.address), /Already settled/);
+      });
+    }
+
+    for (const outcome of ["completed", "cancelled"]) {
+      it(`preserves a ${outcome} ride when expiration is attempted through the factory`, async function () {
+        const ride = await createRide();
+        if (outcome === "completed") {
+          await (await ride.connect(driver).accept()).wait();
+          await (await ride.connect(driver).start(await signBoarding(ride))).wait();
+          await (await ride.connect(passenger).complete()).wait();
+        } else {
+          await (await ride.connect(passenger).cancel()).wait();
+        }
+        await network.provider.send("evm_setNextBlockTimestamp", [(await ride.deadline()).toNumber()]);
+        await assert.rejects(factory.connect(outsider).expireRide(ride.address), /Already settled/);
+        assert.equal(await ride.state(), outcome === "completed" ? State.Completed : State.Cancelled);
+        await assertCredit(ride, outcome === "completed" ? driver.address : passenger.address);
+      });
+    }
   });
 });

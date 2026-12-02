@@ -10,6 +10,7 @@ contract RideFactory is IDriverRegistry {
     uint32 public immutable startWindow;
     uint32 public immutable completionWindow;
     mapping(address => bool) public override isDriver;
+    mapping(address => bool) public isRide;
 
     event DriverStatusChanged(address indexed driver, bool enabled);
     event RideCreated(address indexed ride, address indexed passenger);
@@ -36,6 +37,12 @@ contract RideFactory is IDriverRegistry {
         ride = new Ride{value: fare}(
             msg.sender, origin, destination, acceptWindow, startWindow, completionWindow
         );
+        isRide[address(ride)] = true;
         emit RideCreated(address(ride), msg.sender);
+    }
+
+    function expireRide(address ride) external {
+        require(isRide[ride], "Unknown ride");
+        Ride(ride).expire();
     }
 }

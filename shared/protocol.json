@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "currency": { "symbol": "ETH", "decimals": 18 },
+  "zones": [
+    { "id": 1, "label": "Centro" },
+    { "id": 2, "label": "Campus" },
+    { "id": 3, "label": "Estação" },
+    { "id": 4, "label": "Parque" }
+  ],
+  "states": {
+    "Open": 0,
+    "Accepted": 1,
+    "InProgress": 2,
+    "Completed": 3,
+    "Cancelled": 4,
+    "Expired": 5
+  },
+  "defaultWindows": {
+    "acceptWindow": 300,
+    "startWindow": 300,
+    "completionWindow": 900
+  },
+  "boardingAuthorization": {
+    "domain": { "name": "Ride", "version": "1" },
+    "primaryType": "StartRide",
+    "types": {
+      "StartRide": [
+        { "name": "driver", "type": "address" },
+        { "name": "deadline", "type": "uint256" }
+      ]
+    }
+  },
+  "networks": {
+    "localhost": {
+      "chainId": 31337,
+      "explorerUrl": null
+    },
+    "sepolia": {
+      "chainId": 11155111,
+      "explorerUrl": "https://sepolia.etherscan.io"
+    }
+  }
+}
