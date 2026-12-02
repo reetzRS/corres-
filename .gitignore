@@ -9,3 +9,6 @@ deployments/history/localhost-*.json
 .env.*
 !.env.example
 *.tmp
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/

@@ -2,7 +2,8 @@
   "name": "corridas-p2p",
   "version": "0.1.0",
   "private": true,
-  "engines": { "node": ">=22" },
+  "engines": { "node": ">=22.12" },
+  "workspaces": ["frontend"],
   "scripts": {
     "test": "hardhat test",
     "node": "hardhat node",
@@ -10,7 +11,12 @@
     "deploy:sepolia": "hardhat run scripts/deploy.js --network sepolia",
     "driver:local": "hardhat run scripts/set-driver.js --network localhost",
     "driver:sepolia": "hardhat run scripts/set-driver.js --network sepolia",
-    "export:contracts": "hardhat run scripts/export-contracts.js"
+    "export:contracts": "hardhat run scripts/export-contracts.js",
+    "frontend": "npm run dev --workspace frontend",
+    "frontend:build": "npm run build --workspace frontend",
+    "frontend:check": "npm run check --workspace frontend",
+    "frontend:test": "npm run test --workspace frontend",
+    "frontend:e2e": "npm run test:e2e --workspace frontend"
   },
   "devDependencies": {
     "@nomiclabs/hardhat-ethers": "2.2.3",

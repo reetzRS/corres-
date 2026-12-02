@@ -1,0 +1,8 @@
+Open Sans (Regular and Semibold), Open Sans Condensed (Bold).
+Digitized data copyright 2010-2011 Google Corporation.
+Licensed under the Apache License, Version 2.0; see LICENSE.txt.
+
+Unmodified font files obtained from the user-provided Corres design reference:
+https://corres-estudo-visual-rs.leftskunk8.chatgpt.site/
+
+Frontend aliases: Corres (body/semibold) and Corres Display (condensed bold).
