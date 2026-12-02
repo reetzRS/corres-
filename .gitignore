@@ -3,4 +3,9 @@ artifacts/
 cache/
 coverage/
 deployment.localhost.json
-/implementation-plan.md
+deployments/localhost.json
+deployments/history/localhost-*.json
+.env
+.env.*
+!.env.example
+*.tmp
