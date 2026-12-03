@@ -10,14 +10,14 @@ test.afterEach(async () => { await rpc('evm_revert', [snapshot]); });
 async function connect(page: Page) {
   await page.getByRole('banner').getByRole('button', { name: 'Conectar carteira', exact: true }).click();
   await page.getByRole('button', { name: 'Conectar carteira Ethereum' }).click();
-  await page.getByRole('button', { name: 'Continuar no Corres' }).click();
+  await page.getByRole('button', { name: 'Continuar no corrES' }).click();
 }
 
 async function confirm(page: Page, button: string) {
   const modal = page.getByRole('dialog', { name: 'operação', exact: true });
   await modal.getByRole('button', { name: button, exact: true }).click();
   await expect(modal.getByRole('heading', { name: 'Operação confirmada.', exact: true })).toBeVisible();
-  await modal.getByRole('button', { name: 'Voltar para o Corres' }).click();
+  await modal.getByRole('button', { name: 'Voltar para o corrES' }).click();
 }
 
 async function createRide(page: Page) {
@@ -32,6 +32,8 @@ async function createRide(page: Page) {
 test('reference layout, preview review and responsive pages', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1100 });
   await page.goto('/?demo=1');
+  await expect(page).toHaveTitle('corrES — seu trajeto, suas regras');
+  await expect(page.getByRole('banner').getByRole('link', { name: 'corrES, início' })).toHaveText('corrES');
   await expect(page.getByRole('heading', { name: 'Seu trajeto. Suas regras.' })).toBeVisible();
   await expect(page.getByText('Dados de exemplo · sem transações')).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
@@ -76,7 +78,7 @@ test('two wallets complete, sign and withdraw with automatic event reconciliatio
     const operation = passenger.getByRole('dialog', { name: 'operação' });
     await operation.getByRole('button', { name: 'Assinar autorização' }).click();
     await expect(operation.getByRole('heading', { name: 'Embarque autorizado.' })).toBeVisible();
-    await operation.getByRole('button', { name: 'Voltar para o Corres' }).click();
+    await operation.getByRole('button', { name: 'Voltar para o corrES' }).click();
     const signature = await passenger.getByLabel('Autorização de embarque · entregue ao motorista').inputValue();
     expect(signature).toMatch(/^0x[0-9a-f]{130}$/i);
     await driver.getByLabel('Autorização recebida do passageiro').fill(signature);
@@ -152,7 +154,77 @@ test('a wallet network change cannot strand confirmation of an already submitted
     await rpc('evm_mine');
     await rpc('evm_setAutomine', [true]);
     await expect(modal.getByRole('heading', { name: 'Operação confirmada.', exact: true })).toBeVisible();
-    await modal.getByRole('button', { name: 'Voltar para o Corres' }).click();
+    await modal.getByRole('button', { name: 'Voltar para o corrES' }).click();
     await expect(page.getByText('Sua carteira está em outra rede. Você pode consultar as corridas, mas as transações estão bloqueadas.')).toBeVisible();
   } finally { await rpc('evm_setAutomine', [true]); await context.close(); }
+});
+
+test('administrator enables and revokes drivers through the UI without changing the factory or environment', async ({ browser }) => {
+  const adminContext = await browser.newContext();
+  const visitorContext = await browser.newContext();
+  const passengerContext = await browser.newContext();
+  try {
+    await installWallet(adminContext, 0);
+    await installWallet(visitorContext, 4);
+    await installWallet(passengerContext, 2);
+    const accounts: string[] = await rpc('eth_accounts');
+    const provider = new providers.JsonRpcProvider(rpcUrl);
+    const visitorAddress = await provider.getSigner(4).getAddress();
+    const administrator = await adminContext.newPage();
+    const visitor = await visitorContext.newPage();
+    const passenger = await passengerContext.newPage();
+    await administrator.goto('/');
+    await connect(administrator);
+    await visitor.goto('/');
+    await connect(visitor);
+    await visitor.getByRole('banner').getByRole('button').click();
+    const visitorWallet = visitor.getByRole('dialog', { name: 'carteira', exact: true });
+    await visitorWallet.getByText('Quero ser motorista', { exact: true }).click();
+    await expect(visitorWallet.getByLabel('Seu endereço para solicitar habilitação')).toHaveValue(visitorAddress);
+    await expect(visitorWallet.getByRole('region', { name: 'Administração de motoristas' })).toHaveCount(0);
+
+    await administrator.getByRole('banner').getByRole('button').click();
+    const adminWallet = administrator.getByRole('dialog', { name: 'carteira', exact: true });
+    const panel = adminWallet.getByRole('region', { name: 'Administração de motoristas' });
+    await administrator.setViewportSize({ width: 360, height: 900 });
+    expect(await administrator.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await administrator.screenshot({ path: '/tmp/corres-driver-admin-mobile.png', fullPage: true });
+    await administrator.setViewportSize({ width: 1280, height: 900 });
+    await panel.getByLabel('Endereço da carteira do motorista').fill(`0x${'0'.repeat(40)}`);
+    await panel.getByRole('button', { name: 'Revisar habilitação' }).click();
+    await expect(panel.getByRole('alert')).toContainText('endereço Ethereum válido');
+    await panel.getByLabel('Endereço da carteira do motorista').fill(accounts[4]);
+    await panel.getByRole('button', { name: 'Revisar habilitação' }).click();
+    await confirm(administrator, 'Confirmar habilitação');
+    await expect(visitorWallet.getByText('Habilitado', { exact: true })).toBeVisible();
+    await expect(visitorWallet.getByText('Sua carteira está habilitada para aceitar corridas de outros passageiros.')).toBeVisible();
+    await visitorWallet.getByRole('button', { name: 'Continuar no corrES' }).click();
+
+    await passenger.goto('/');
+    await connect(passenger);
+    await createRide(passenger);
+    await visitor.goto('/#ofertas');
+    await visitor.getByRole('button', { name: 'Posso aceitar' }).click();
+    await visitor.getByRole('button', { name: /Ver corrida/ }).click();
+    const ride = visitor.getByRole('dialog', { name: 'detalhe da corrida' });
+    await ride.getByRole('button', { name: 'Aceitar corrida' }).click();
+    await confirm(visitor, 'Confirmar aceite');
+
+    await panel.getByLabel('Permissão do motorista').selectOption('revoke');
+    await panel.getByRole('button', { name: 'Revisar revogação' }).click();
+    await confirm(administrator, 'Confirmar revogação');
+    await expect(ride.getByRole('button', { name: 'Cancelar corrida' })).toBeEnabled();
+    const manifest = await (await fetch('http://127.0.0.1:4173/deployment.json')).json();
+    const factory = new Contract(manifest.factoryAddress, manifest.factoryAbi, provider);
+    await expect.poll(() => factory.isDriver(accounts[4])).toBe(false);
+    const nonce = await provider.getTransactionCount(accounts[0]);
+    await panel.getByRole('button', { name: 'Revisar revogação' }).click();
+    await expect(panel.getByText('A carteira já está sem habilitação. Nenhuma transação é necessária.')).toBeVisible();
+    expect(await provider.getTransactionCount(accounts[0])).toBe(nonce);
+
+    await ride.getByRole('button', { name: 'Cancelar corrida' }).click();
+    await confirm(visitor, 'Confirmar cancelamento');
+    await passenger.getByRole('dialog', { name: 'detalhe da corrida' }).getByRole('button', { name: 'Retirar crédito' }).click();
+    await confirm(passenger, 'Confirmar retirada');
+  } finally { await adminContext.close(); await visitorContext.close(); await passengerContext.close(); }
 });

@@ -37,6 +37,14 @@
 .wallet-account > svg { color: var(--color-blue); }
 .wallet-account strong, .wallet-account .address { display: block; font-size: .875rem; }
 .wallet-panel > .text-link { display: block; margin-top: 20px; }
+.driver-admin { border: 1px solid var(--color-line); border-left: 3px solid var(--color-blue); padding: 20px; margin: 20px 0; }
+.driver-admin form { display: grid; gap: 10px; }
+.driver-admin label:not(:first-child) { margin-top: 8px; }
+.driver-admin .notice { margin-bottom: 4px; }
+.driver-access label { display: block; margin: 15px 0 8px; }
+.driver-access input { font-size: .875rem; }
+.driver-access > .button { margin-top: 12px; }
+.driver-access > .notice { margin-top: 15px; }
 .operation__mark { display: grid; place-items: center; height: 50px; width: 50px; border-radius: 50%; background: var(--color-pink); margin-bottom: 20px; }
 .operation__spinner { color: var(--color-blue); margin-bottom: 20px; }
 .operation__steps { padding: 0; margin: 24px 0; list-style: none; }

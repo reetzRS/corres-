@@ -48,6 +48,7 @@ export interface Ride {
 
 export interface RideSnapshot {
   rides: Ride[];
+  administrator: string;
   account: string | null;
   isDriver: boolean;
   balanceWei: string;

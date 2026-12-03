@@ -12,6 +12,7 @@ export function explainError(error: unknown): string {
   if (code === 'TRANSACTION_REPLACED') return 'A transação foi substituída ou cancelada na carteira. Consulte o registro na rede.';
   const message = String(field(nested, 'reason') ?? field(error, 'reason') ?? field(error, 'message') ?? 'Não foi possível concluir a operação.');
   const contractMessages: Record<string, string> = {
+    'Administrator only': 'Somente a carteira administradora pode alterar a habilitação de motoristas.',
     'Invalid state': 'O estado da corrida mudou. Atualize os dados antes de tentar novamente.',
     'Deadline reached': 'O prazo desta etapa venceu. A corrida já pode ser expirada.',
     'Deadline pending': 'O prazo ainda não venceu no último bloco da rede.',

@@ -21,5 +21,5 @@ export function exampleSnapshot(): RideSnapshot {
     history: [],
     example: true,
   }));
-  return { rides, account: null, balanceWei: '0', isDriver: false, blockNumber: 0, blockTimestamp: timestamp, windows: protocol.defaultWindows };
+  return { rides, administrator: '0x0000000000000000000000000000000000000000', account: null, balanceWei: '0', isDriver: false, blockNumber: 0, blockTimestamp: timestamp, windows: protocol.defaultWindows };
 }

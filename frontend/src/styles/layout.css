@@ -3,7 +3,7 @@
 .environment-bar button, .environment-bar a { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0; color: inherit; font-size: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .header { display: flex; align-items: center; gap: 40px; height: 96px; padding: 0 var(--page-gutter); border-bottom: 1px solid var(--color-line); }
 .brand { display: inline-flex; align-items: center; font: 700 3rem/1 var(--font-display); letter-spacing: -1.8px; white-space: nowrap; }
-.brand__period { color: var(--color-blue); }
+.brand__region { color: var(--color-blue); }
 .brand__symbol { width: 31px; margin-right: 11px; display: grid; gap: 4px; transform: skew(-13deg); }
 .brand__symbol i { display: block; height: 5px; background: var(--color-blue); }
 .brand__symbol i:nth-child(2) { background: #e7edf2; }

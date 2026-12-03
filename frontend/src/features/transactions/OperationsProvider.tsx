@@ -95,7 +95,7 @@ export function OperationsProvider({ children }: { children: ReactNode }) {
         {state?.phase === 'signed' && <p>A assinatura está disponível no detalhe da corrida. Copie e entregue ao motorista para registrar o início.</p>}
         {state?.phase === 'failed' && <Notice error>{state.error}{state.hash && ' A transação já foi enviada: confira seu registro e atualize os dados antes de tentar novamente.'}</Notice>}
         {state?.hash && <div className="operation__hash"><Clock3 size={17} /><ExplorerLink type="tx" value={state.hash} label="Registro da transação" /></div>}
-        {state && ['confirmed', 'signed', 'failed'].includes(state.phase) && <button className="button full" onClick={close}>Voltar para o Corres</button>}
+        {state && ['confirmed', 'signed', 'failed'].includes(state.phase) && <button className="button full" onClick={close}>Voltar para o corrES</button>}
       </div>
     </Modal>
   </Context.Provider>;

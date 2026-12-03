@@ -1,6 +1,7 @@
 import { BigNumber, Contract, constants, providers, utils, type ContractTransaction, type Signer } from 'ethers';
 import protocol from '../../../shared/protocol.json';
 import { decodeState, sameAddress } from '../domain/rides';
+import { normalizeDriverAddress } from '../domain/drivers';
 import type { ChainEvent, Deployment, NewRide, Ride, RideAction, RideSnapshot } from '../domain/types';
 
 interface CreatedRide { address: string; id: number; event: ChainEvent }
@@ -84,9 +85,10 @@ export class RideGateway {
         history: events.filter((event) => sameAddress(event.rideAddress, item.address)).sort((a, b) => a.blockNumber - b.blockNumber || a.logIndex - b.logIndex),
       };
     });
-    const [balance, enabled, acceptWindow, startWindow, completionWindow] = await Promise.all([
+    const [balance, enabled, administrator, acceptWindow, startWindow, completionWindow] = await Promise.all([
       account ? this.provider.getBalance(account, head.number) : BigNumber.from(0),
       account ? this.factory.isDriver(account, overrides) : false,
+      this.factory.administrator(overrides),
       this.factory.acceptWindow(overrides), this.factory.startWindow(overrides), this.factory.completionWindow(overrides),
     ]);
     // Commit checkpoints only after every query succeeds; retries cannot skip failed ranges.
@@ -95,9 +97,24 @@ export class RideGateway {
     this.cursor = head.number;
     this.cursorHash = head.hash;
     return {
-      rides: rides.sort((a, b) => b.id - a.id), account, balanceWei: balance.toString(), isDriver: enabled,
+      rides: rides.sort((a, b) => b.id - a.id), administrator, account, balanceWei: balance.toString(), isDriver: enabled,
       blockNumber: head.number, blockTimestamp: head.timestamp, windows: { acceptWindow, startWindow, completionWindow },
     };
+  }
+
+  async driverStatus(address: string): Promise<boolean> {
+    return this.factory.isDriver(normalizeDriverAddress(address));
+  }
+
+  async setDriver(signer: Signer, address: string, enabled: boolean): Promise<ContractTransaction> {
+    const target = normalizeDriverAddress(address);
+    if (!sameAddress(await this.factory.administrator(), await signer.getAddress())) {
+      throw new Error('Somente a carteira administradora da factory pode alterar a habilitação.');
+    }
+    if (await this.factory.isDriver(target) === enabled) {
+      throw new Error(`A carteira já está ${enabled ? 'habilitada' : 'sem habilitação'}. Nenhuma transação foi enviada.`);
+    }
+    return this.factory.connect(signer).setDriver(target, enabled);
   }
 
   async create(signer: Signer, data: NewRide): Promise<ContractTransaction> {
