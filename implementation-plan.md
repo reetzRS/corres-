@@ -1,8 +1,17 @@
-# Requisitos e plano de implementação da dApp de corridas P2P
+# corrES — requisitos e plano de implementação da dApp de corridas P2P
 
 ## Atualização de implantação — 03/12/2026
 
-Factory implantada em Ethereum Sepolia (chain ID 11155111): `0x6FF733144184E03E32E9D80B5A51Fe114Cfd6c0d`, bloco 12261929. Manifest e histórico em `deployments/`; motorista configurado habilitado. Recibo e hash do bytecode conferidos na rede após o deploy. O build `frontend:release` passou com o manifest real, tipos, lint e 19 testes. Vercel preparada na raiz do repositório; site ainda não publicado. Entrada Standard JSON exportada para verificação de código-fonte no explorador, ainda pendente. Ensaio com duas carteiras e três cenários públicos também pendente. As seções datadas de 02/12 abaixo preservam o diagnóstico anterior; esta atualização prevalece quanto ao deploy.
+Factory implantada em Ethereum Sepolia (chain ID 11155111): `0x6FF733144184E03E32E9D80B5A51Fe114Cfd6c0d`, bloco 12261929. Manifest e histórico em `deployments/`; motorista configurado habilitado. Recibo e hash do bytecode conferidos na rede após o deploy. O build `frontend:release` passou com o manifest real, tipos, lint e 19 testes. Frontend publicado em https://corres-dapp.vercel.app/ e manifest público conferido por HTTP, correspondente à factory Sepolia versionada. Entrada Standard JSON exportada para verificação de código-fonte no explorador, ainda pendente. Ensaio com duas carteiras e três cenários públicos também pendente. As seções datadas de 02/12 abaixo preservam o diagnóstico anterior; esta atualização prevalece quanto ao deploy.
+
+## Revisão de marca e acesso de motoristas — 03/12/2026
+
+- A marca passa de `corres.` para **corrES**, sem ponto final; cabeçalho, rodapé, metadados e textos de navegação foram ajustados. Os identificadores técnicos, a factory e o domínio EIP-712 continuam os do protocolo existente.
+- O usuário escolheu manter a aprovação administrativa. O visitante encontra **Quero ser motorista** na área de carteira e compartilha seu endereço com o administrador pelo canal combinado. Não há envio automático nem fila on-chain para esses pedidos.
+- A carteira administradora ganha o painel **Habilitar motoristas** na interface. Ela revisa e assina `setDriver(endereco, true/false)` para habilitar/revogar, usando a factory atual e pagando somente gas; não é necessário editar o `.env` para cada participante.
+- O administrador é lido da factory no snapshot. A interface e o gateway conferem a conta, e o contrato continua impondo a autorização. Endereços inválidos são rejeitados antes da assinatura; uma configuração já aplicada não produz outra transação.
+- A validação local passou em tipos, lint, 19 testes do frontend, build de entrega e cinco cenários de navegador. O cenário novo comprova habilitação/revogação pela interface, atualização no visitante, aceite depois da habilitação, preservação das permissões em corrida já aceita e bloqueio de repetição desnecessária.
+- O site publicado foi consultado por HTTP e o manifest corresponde à factory de Sepolia. Esta revisão exige apenas atualização do frontend na Vercel, sem nova implantação do contrato. O roteiro e as evidências do ensaio real continuam pendentes.
 
 ## Objetivo e referência
 
@@ -16,13 +25,13 @@ A inspiração é o caso **Peer-to-peer ride-hailing**, que começa na página 4
 
 Fonte obrigatória: [2026-2-Especificação do Projeto Final.pdf](<2026-2-Especificação do Projeto Final.pdf>), seção “Requisitos do projeto”, páginas 1–2. Esta revisão trata da construção, testes e publicação da dApp. Formulário sobre o problema, apresentação/slides e vídeo de testes ficam para depois da conclusão da aplicação e da hospedagem, conforme o escopo definido pelo usuário.
 
-**Resultado atualizado em 02/12/2026: dApp implementada e validada localmente; publicação pública pendente.** Frontend modular, modifiers, criação de contratos, chamada factory → corrida, reação da interface aos eventos e testes estão implementados. Restam a implantação efetiva em Sepolia, o ensaio público com extensão de carteira e a hospedagem em nuvem. Os commits desta etapa são locais.
+**Resultado atualizado em 03/12/2026: dApp publicada na Vercel, com contratos implantados em Sepolia.** Frontend modular, modifiers, criação de contratos, chamada factory → corrida, reação da interface aos eventos e testes estão implementados. Restam o ensaio público com duas carteiras e o registro das evidências. A revisão atual de marca e administração de motoristas fica disponível no site após a publicação dos novos commits.
 
 | Item do PDF | Exigência técnica | Situação atual | Ação e evidência necessárias |
 | --- | --- | --- | --- |
 | 1 — interface | Uma ou mais interfaces para interagir com o contrato. | Atendido localmente: frontend React/TypeScript com conexão de carteira, solicitação, ofertas, minhas corridas, detalhe e ciclo completo de transações. | Repetir o ciclo pela interface após implantar em Sepolia; preservar a separação entre apresentação, domínio e serviços nas revisões do design. |
-| 1 — acesso HTTP | Acesso em máquina do Labgrad3 ou nuvem pública. Para este projeto, o usuário escolheu nuvem pública. | Pendente: não há configuração de hospedagem nem URL registrada. | Publicar o frontend em hospedagem pública HTTPS e validar acesso em outro computador. HTTPS atende ao acesso web solicitado. |
-| 1 — blockchain | Implantar os contratos na rede de teste **Sepolia**. | Preparação implementada: scripts suportam Sepolia, com validação de configuração, chain ID e saldo. Implantação pública pendente; não há manifest Sepolia publicado. | Configurar e executar deploy em Sepolia e registrar endereços, chain ID e transações. Outra testnet não substitui essa exigência. |
+| 1 — acesso HTTP | Acesso em máquina do Labgrad3 ou nuvem pública. Para este projeto, o usuário escolheu nuvem pública. | Atendido: site publicado em https://corres-dapp.vercel.app/, com configuração Vercel versionada e manifest público correspondente ao Sepolia. | Publicar o frontend em hospedagem pública HTTPS e validar acesso em outro computador. HTTPS atende ao acesso web solicitado. |
+| 1 — blockchain | Implantar os contratos na rede de teste **Sepolia**. | Atendido: factory implantada em Sepolia, com manifest versionado e recibo/bytecode conferidos. O endereço é 0x6FF733144184E03E32E9D80B5A51Fe114Cfd6c0d. | Reutilizar a factory existente e registrar os hashes das corridas do ensaio. Outra testnet não substitui a rede exigida. |
 | 1 — código | Disponibilizar todos os códigos via GitHub. | O usuário informa que o remoto acompanha o código local anterior. Os commits desta etapa são locais; a publicação da versão completa fica para a entrega. | Confirmar publicação e acesso ao código de contratos, frontend, testes, scripts e configuração sem segredos, na versão entregue. |
 | 2 | Usar modifiers para verificações iniciais de funções. | Atendido por inspeção: `Ride.beforeDeadline` valida estado e prazo em `accept`, `start` e `complete`; `withdraw` usa `nonReentrant`. | Preservar os modifiers e demonstrar sua aplicação nos testes. Não é obrigatório que cada contrato declare um modifier próprio. |
 | 3 | Emitir eventos **e capturá-los na interface, com reação observável**. | Atendido localmente: o frontend captura logs em novos blocos e atualiza o estado; testes de navegador com duas carteiras demonstram a reação sem recarga manual. | Preservar os testes de sincronização e repetir o ensaio com RPC e contratos de Sepolia. |
@@ -49,7 +58,7 @@ Critério de conclusão desta etapa: expiração factory → corrida demonstrada
 
 ## Implementação inicial do frontend — 02/12/2026
 
-Referência visual fornecida: [Corres — estudo de interface](https://corres-estudo-visual-rs.leftskunk8.chatgpt.site/). A implementação inicial preserva marca, cores, fontes e composição, com catálogo atual mantido por decisão do usuário: Centro (1), Campus (2), Estação (3) e Parque (4). O estudo publicado segue como referência para revisões com o designer; nesta etapa o trabalho é no repositório local.
+Referência visual fornecida: [corrES — estudo de interface](https://corres-estudo-visual-rs.leftskunk8.chatgpt.site/). A implementação inicial preserva marca, cores, fontes e composição, com catálogo atual mantido por decisão do usuário: Centro (1), Campus (2), Estação (3) e Parque (4). O estudo publicado segue como referência para revisões com o designer; nesta etapa o trabalho é no repositório local.
 
 - **Modularização:** `frontend/src/app` compõe providers e rotas; `components` contém elementos visuais; `features` separa solicitação, corridas, carteira, transações e ajuda; `domain` contém tipos e permissões; `services` concentra a blockchain e o acompanhamento; `config` valida implantação e isola exemplos; `styles` separa tokens, layout, corridas e modais.
 - **Fluxo funcional:** criação financiada, descoberta/aceite, assinatura EIP-712 pelo passageiro, cópia/colagem pelo motorista, início, conclusão, cancelamento, expiração pela factory e retirada direta do crédito. Conta e rede da extensão atualizam as permissões; acompanhar uma transação enviada usa RPC fixo independente de trocas da carteira.
@@ -58,7 +67,7 @@ Referência visual fornecida: [Corres — estudo de interface](https://corres-es
 - **Documentação:** o README contém comandos, mapa de responsabilidades, tabela de arquivos para cada tipo de alteração, variáveis públicas, comportamento de sincronização, confirmação e limitações. As fontes preservadas da referência têm licença e créditos no diretório público de fontes.
 - **Validação:** 25 testes de backend, 19 testes de frontend e 4 cenários de navegador passando; TypeScript estrito, ESLint e build estático. Chrome validou desktop e viewport de 360 px, ciclo completo com duas carteiras, atualização entre clientes, autorização, pagamento, cancelamento, expiração e reembolso, recuperação do histórico e mudanças de conta/rede, inclusive durante transação pendente. As carteiras de teste são adaptadores EIP-1193 que executam operações nos contratos de um nó temporário isolado.
 
-Publicação em nuvem, implantação real em Sepolia e ensaio com extensão/RPC públicos permanecem para a etapa de entrega. Slides, formulário e vídeo continuam fora desta implementação.
+Publicação em nuvem, implantação real em Sepolia e ensaio com extensão/RPC públicos permanecem para a etapa de entrega. Slides, formulário e vídeo continuam fora desta implementação. A publicação inicial foi concluída em 03/12, conforme a atualização no início deste plano.
 
 ## Escopo da demonstração
 
@@ -80,16 +89,16 @@ Publicação em nuvem, implantação real em Sepolia e ensaio com extensão/RPC 
 | RF06 | Retirar crédito | O beneficiário retira o valor creditado na instância da corrida. A interface distingue crédito disponível de valor já retirado e informa que a retirada exige uma transação. |
 | RF07 | Consultar corridas e acompanhar status | Passageiro e motorista veem as corridas associadas à carteira, o estado, os prazos e as ações permitidas. A criação e as mudanças aparecem após confirmação e podem ser reconstruídas ao recarregar a página. |
 | RF08 | Acessar o frontend público | A URL HTTPS abre em outro computador sem instalar o projeto. Sem carteira conectada, é possível consultar ofertas e instruções de uso. Operações de escrita solicitam conexão e a rede correta. |
-| RF09 | Preparar participantes para a avaliação | A aplicação informa a testnet, como obter ETH de teste, os custos de gas e como solicitar habilitação como motorista. O administrador habilita previamente os endereços dos avaliadores que atuarão como motoristas e verifica a habilitação na rede pública. |
+| RF09 | Preparar participantes para a avaliação | A aplicação informa a testnet, ETH de teste e custos de gas. O visitante compartilha seu endereço por **Quero ser motorista**; o administrador habilita/revoga pela interface, assinando a transação na factory existente. A permissão confirmada atualiza as ações do participante. |
 | RF10 | Consultar evidências na rede pública | A interface oferece links da factory, das corridas e das transações no explorador da rede configurada. O README registra URL do site, chain ID, factory, bloco de implantação e roteiro de avaliação. |
 | RF11 | Expirar uma corrida por meio da factory | A factory registra as instâncias criadas em `isRide` e oferece `expireRide(address)`, que valida o registro e chama `Ride.expire()`. Qualquer carteira pode solicitar a expiração após o prazo; o crédito permanece destinado ao passageiro e é retirado diretamente em `Ride`. |
 
 ## Situação atual e lacunas identificadas
 
-O repositório contém contratos, frontend funcional modular, ABIs e protocolo compartilhados, scripts de deploy e administração, lockfile e testes de backend/frontend/navegador. O ciclo foi validado localmente pela interface; o ensaio público ainda depende da implantação em Sepolia e da hospedagem.
+O repositório contém contratos, frontend funcional modular, ABIs e protocolo compartilhados, scripts de deploy e administração, lockfile e testes de backend/frontend/navegador. O ciclo foi validado localmente pela interface; o site e a factory já estão publicados. Falta executar e documentar o ensaio público completo com duas carteiras.
 
 - **Frontend implementado:** interface inicial baseada na referência, com integração real configurável e prévia visual separada. Revisões com o designer serão feitas sobre componentes e tokens documentados.
-- **Deploy público pendente:** `deploy:local` foi ensaiado e `deploy:sepolia` está preparado. Configurar RPC HTTPS, chave de teste e saldo para executar a implantação em Sepolia e gerar `deployments/sepolia.json`. A conta local padrão não é usada implicitamente na rede pública.
+- **Publicação concluída:** factory em Sepolia e frontend em https://corres-dapp.vercel.app/. A revisão de marca e habilitação administrativa pela interface será disponibilizada após publicar os novos commits. Repetir o ensaio com duas carteiras pela URL pública.
 - **Chamada da factory implementada:** `isRide` registra as instâncias e `expireRide` delega a expiração. Os testes preservam as autorizações e a retirada direta pelo passageiro, além de rejeitar endereços externos e corridas já liquidadas.
 - **Reação aos eventos validada localmente:** duas carteiras em perfis independentes atualizam a mesma corrida sem recarga manual. Repetir essa verificação na publicação em Sepolia.
 - **Publicação da versão final pendente:** o remoto acompanha a versão anterior conforme informado pelo usuário. Esta etapa cria commits locais; incluir o frontend e publicar a versão completa posteriormente.
@@ -116,7 +125,7 @@ A confirmação pelo passageiro demonstra a regra de repasse, mas o contrato nã
 
 - **RideFactory** cria uma instância por solicitação e emite `RideCreated` com endereço da corrida e passageiro indexados. A criação e o encaminhamento do depósito são atômicos. Para a primeira versão, usar implantação direta da instância e medir o gas de criação.
 - **Chamada factory → corrida** adiciona o registro `isRide` e a função `expireRide(address)`. Após validar o registro, a factory chama `Ride(ride).expire()`. A instância verifica prazo e estado e credita o passageiro. O evento `RideExpired` é emitido no endereço da corrida. Uma chamada rejeitada reverte a transação inteira. Não encaminhar aceite, início, conclusão, cancelamento ou retirada, pois na instância o `msg.sender` seria a factory.
-- **Habilitação de motoristas** usa uma lista na factory. Na demonstração, a conta de implantação habilita e revoga carteiras manualmente. Cada mudança emite um evento. A instância verifica a habilitação no aceite. A revogação impede novos aceites e preserva as permissões nas corridas já aceitas.
+- **Habilitação de motoristas** usa uma lista na factory. Na demonstração, a conta de implantação habilita e revoga carteiras manualmente. Cada mudança emite um evento. A instância verifica a habilitação no aceite. O painel da interface permite ao administrador chamar `setDriver` sem editar o `.env`. A revogação impede novos aceites e preserva as permissões nas corridas já aceitas.
 - **Autorização de embarque** usa uma assinatura EIP-712 do passageiro para a ação de início, vinculada à rede, ao endereço da corrida, ao motorista associado e ao prazo de início. Na demonstração, o passageiro copia a assinatura e o motorista cola na interface e envia a transação. O contrato verifica a assinatura e o estado da corrida, cuja transição impede o reuso.
 - **Ride** armazena participantes, tarifa, zonas, prazos, estado e crédito. Autoriza ações por conta e estado. Emite `RideAccepted` com o motorista indexado, eventos de início, conclusão, cancelamento e expiração, e um evento de retirada com beneficiário e valor. Eventos de liquidação indicam beneficiário e valor creditado.
 - **Segurança e integridade** exigem exatamente uma destinação por corrida. A retirada reduz o crédito antes da transferência, protege contra reentrância e preserva o crédito se a transferência falhar. Usar a tarifa contabilizada no depósito para liquidar, mesmo se o saldo bruto do contrato divergir. Nenhuma conta administrativa pode redirecionar a tarifa.
@@ -135,7 +144,8 @@ frontend/
     app/          # composição da aplicação e navegação
     components/   # controles, cartões, mensagens e estados reutilizáveis
     features/
-      wallet/     # conexão, rede, conta e habilitação
+      wallet/     # conexão, rede e conta
+      drivers/    # solicitação por endereço e painel administrativo de habilitação
       rides/      # ofertas, minhas corridas, detalhe, ações e sincronização
       booking/    # formulário e cartaz de solicitação
       transactions/ # revisão e acompanhamento de operações
@@ -179,7 +189,7 @@ Separar apresentação, acesso à blockchain e configuração. As telas não dev
 
 ### Hospedagem do frontend
 
-- Hospedagem escolhida pelo usuário em 03/12/2026: **Vercel**. Configuração versionada em `vercel.json`, com raiz do repositório, instalação dos workspaces e saída `frontend/dist`. O build de entrega (`frontend:release`) exige manifest Sepolia válido antes de executar tipos, lint, testes e build. O entregável é uma URL HTTPS estável durante o período de avaliação, registrada no README. O deploy em Sepolia foi concluído; publicação do site e ensaio público permanecem pendentes.
+- Hospedagem escolhida pelo usuário em 03/12/2026: **Vercel**. Configuração versionada em `vercel.json`, com raiz do repositório, instalação dos workspaces e saída `frontend/dist`. O build de entrega (`frontend:release`) exige manifest Sepolia válido antes de executar tipos, lint, testes e build. O entregável é uma URL HTTPS estável durante o período de avaliação, registrada no README. O deploy em Sepolia e a publicação inicial do site foram concluídos; o ensaio público completo permanece pendente.
 - Configurar o `base` do Vite para o caminho publicado e usar navegação por hash para detalhes de corridas, permitindo abrir links e recarregar sem depender de regras de reescrita do servidor. Links internos e recursos devem funcionar a partir da URL final.
 - Publicar somente após testes dos contratos, verificações de tipos/lint e build do frontend passarem. Produzir o artefato estático com o manifest da testnet; disponibilizar a versão anterior do site para recuperação em caso de falha. Republicar o front não altera os contratos já implantados.
 - Usar um RPC HTTPS acessível no navegador para leitura sem carteira, validando CORS, limites de logs e comportamento em indisponibilidade. Transações e assinaturas são autorizadas pela carteira do usuário. O site não precisa de backend próprio para o volume da demonstração.
@@ -225,4 +235,4 @@ O plano descreve trabalho pendente, não uma declaração de que o frontend ou a
 - Registrar hashes e evidências dos três cenários públicos, incluindo retirada efetiva do pagamento ou reembolso. Medir gas e custo em ETH de teste separadamente da tarifa. Testes locais continuam cobrindo os estados e limites que não precisam ser repetidos integralmente na testnet.
 - Confirmar que o artefato publicado não contém chaves privadas ou credenciais privadas e que o build público usa a rede e a factory da entrega. Disponibilidade do site e do RPC durante a avaliação faz parte da conclusão.
 
-As próximas entregas são revisar o design com o designer sobre a implementação modular, configurar e executar o deploy em Sepolia, construir com o manifest público e validar a aplicação pela URL em nuvem. A revisão de arquitetura usa a tabela de transições para conferir permissões, prazos e saídas dos fundos; a entrega técnica só fica concluída depois do frontend funcional, publicação do código no GitHub e validação pela URL pública com contratos em Sepolia. Formulário, apresentação/slides e vídeo serão tratados posteriormente.
+As próximas entregas são publicar a revisão de marca/painel de motoristas no frontend, preparar participantes e corridas em Sepolia e executar os cenários de pagamento, cancelamento e expiração com retirada de créditos pela URL pública. A revisão de design pode continuar sobre os componentes e tokens documentados. A revisão de arquitetura usa a tabela de transições para conferir permissões, prazos e saídas dos fundos; a entrega técnica só fica concluída depois do frontend funcional, publicação do código no GitHub e validação pela URL pública com contratos em Sepolia. Formulário, apresentação/slides e vídeo serão tratados posteriormente.
