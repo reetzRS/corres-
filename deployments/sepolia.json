@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "protocolSchemaVersion": 1,
+  "protocolSchemaVersion": 2,
   "network": "sepolia",
   "chainId": 11155111,
-  "factoryAddress": "0x6FF733144184E03E32E9D80B5A51Fe114Cfd6c0d",
+  "factoryAddress": "0x41914c4051D2bB7abd715b03568C75770a268857",
   "administrator": "0x5DF398Ef6858187aDE9b9bF4D81591B4fa39e9c2",
-  "deploymentBlock": 12261929,
-  "deploymentBlockHash": "0x2309eddf5df3d76153c45171654d1682b9bc2300545b5c859bbff99b51c3567d",
-  "deploymentTransactionHash": "0xab250dc8b2e9f0a70c0cadb7848e1fcb88a2d6a3df6c35014079f747f63b3023",
-  "runtimeCodeHash": "0x6b38cb08ea19cd39e38aa20f2c442956edadaf3bc7c627f6c87bc382f7d70252",
+  "deploymentBlock": 12263686,
+  "deploymentBlockHash": "0xa859c4c387614d65792e6a508872addebf74c2d598f57e8336d150a34fa04754",
+  "deploymentTransactionHash": "0x6e919735a39c5e264b14a4af28ab007d9c19124e4bd4a1a5a459c1d182ab305d",
+  "runtimeCodeHash": "0xd277b7283973f982aea417d0fea1354492cc740c041391ef16544c14a3fecf75",
   "constructorArguments": [
     300,
     300,
@@ -47,8 +47,8 @@
       }
     }
   },
-  "gitRevision": "46f585b021953732ced02fbbae49e71fec21ada1",
-  "sourceDirty": true,
+  "gitRevision": "311658217d514c63e415faef25ba310f16d089fe",
+  "sourceDirty": false,
   "factoryAbi": [
     {
       "inputs": [
@@ -311,22 +311,6 @@
       "type": "constructor"
     },
     {
-      "inputs": [],
-      "name": "InvalidShortString",
-      "type": "error"
-    },
-    {
-      "inputs": [
-        {
-          "internalType": "string",
-          "name": "str",
-          "type": "string"
-        }
-      ],
-      "name": "StringTooLong",
-      "type": "error"
-    },
-    {
       "anonymous": false,
       "inputs": [
         {
@@ -343,12 +327,6 @@
         }
       ],
       "name": "CreditWithdrawn",
-      "type": "event"
-    },
-    {
-      "anonymous": false,
-      "inputs": [],
-      "name": "EIP712DomainChanged",
       "type": "event"
     },
     {
@@ -439,19 +417,6 @@
       ],
       "name": "RideStarted",
       "type": "event"
-    },
-    {
-      "inputs": [],
-      "name": "START_TYPEHASH",
-      "outputs": [
-        {
-          "internalType": "bytes32",
-          "name": "",
-          "type": "bytes32"
-        }
-      ],
-      "stateMutability": "view",
-      "type": "function"
     },
     {
       "inputs": [],
@@ -554,49 +519,6 @@
     },
     {
       "inputs": [],
-      "name": "eip712Domain",
-      "outputs": [
-        {
-          "internalType": "bytes1",
-          "name": "fields",
-          "type": "bytes1"
-        },
-        {
-          "internalType": "string",
-          "name": "name",
-          "type": "string"
-        },
-        {
-          "internalType": "string",
-          "name": "version",
-          "type": "string"
-        },
-        {
-          "internalType": "uint256",
-          "name": "chainId",
-          "type": "uint256"
-        },
-        {
-          "internalType": "address",
-          "name": "verifyingContract",
-          "type": "address"
-        },
-        {
-          "internalType": "bytes32",
-          "name": "salt",
-          "type": "bytes32"
-        },
-        {
-          "internalType": "uint256[]",
-          "name": "extensions",
-          "type": "uint256[]"
-        }
-      ],
-      "stateMutability": "view",
-      "type": "function"
-    },
-    {
-      "inputs": [],
       "name": "expire",
       "outputs": [],
       "stateMutability": "nonpayable",
@@ -655,13 +577,7 @@
       "type": "function"
     },
     {
-      "inputs": [
-        {
-          "internalType": "bytes",
-          "name": "authorization",
-          "type": "bytes"
-        }
-      ],
+      "inputs": [],
       "name": "start",
       "outputs": [],
       "stateMutability": "nonpayable",

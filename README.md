@@ -2,9 +2,9 @@
 
 Protótipo de solicitação e pagamento de corridas com ETH de teste. Cada corrida tem seu próprio contrato e retém a tarifa até o passageiro confirmar a conclusão ou até haver cancelamento ou expiração.
 
-**Site público:** [corres-dapp.vercel.app](https://corres-dapp.vercel.app/), conectado à factory Sepolia registrada em `deployments/sepolia.json`.
+**Site público:** [corres-dapp.vercel.app](https://corres-dapp.vercel.app/). A factory atual do repositório está registrada em `deployments/sepolia.json`; a nova versão só será usada no site após republicar o frontend.
 
-Revisão de 03/12/2026: o motorista associado inicia a corrida diretamente com `Ride.start()`, confirmando uma transação na própria carteira. A autorização adicional do passageiro e o campo de copiar/colar foram removidos. Esta mudança exige uma nova factory (protocolo 2) e outro deployment do frontend na Vercel. A marca **corrES** e a habilitação administrativa de motoristas pela interface permanecem.
+Revisão de 03/12/2026: o motorista associado inicia a corrida diretamente com `Ride.start()`, confirmando uma transação na própria carteira. A autorização adicional do passageiro e o campo de copiar/colar foram removidos. A nova factory (protocolo 2) já foi implantada; resta publicar os commits e gerar outro deployment do frontend na Vercel. A marca **corrES** e a habilitação administrativa de motoristas pela interface permanecem.
 
 ## Executar localmente
 
@@ -108,7 +108,7 @@ Os caminhos desta tabela são relativos a `frontend/src`, salvo quando começam 
 - As permissões usam o timestamp do último bloco. `Countdown` apenas interpola a exibição; não libera ações, não expira a corrida e não credita fundos pelo relógio do navegador.
 - `OperationsProvider` separa revisão, aprovação, envio, confirmação e falha; impede duplicar a operação em andamento e oferece acompanhamento em segundo plano. `services/confirmation.ts` acompanha o hash no RPC de leitura fixo, reconhece substituição/cancelamento pelo nonce e limita a espera a três minutos. Trocar de rede na extensão não troca o RPC usado para acompanhar uma transação já enviada.
 - `RideActions` oferece **Iniciar corrida** somente ao motorista associado de uma corrida aceita e dentro do prazo. O gateway envia `start()` sem payload adicional. O contrato impõe a mesma permissão, independentemente da interface. Não se encaminham ações de passageiro/motorista pela factory; somente a expiração usa essa entrada.
-- `protocolSchemaVersion` diferencia implantações antigas (1, `start(bytes)`) da atual (2, `start()`). A ABI é conferida contra essa versão. Contratos antigos ficam disponíveis para consulta, cancelamento, expiração, conclusão e retirada; a interface bloqueia novas criações e início neles. `features/help/DeploymentHistory.tsx` oferece os links de recuperação, sem endereço fixo no componente.
+- `protocolSchemaVersion` diferencia implantações antigas (1, `start(bytes)`) da atual (2, `start()`). A ABI é conferida contra essa versão. Contratos antigos ficam disponíveis para consulta, cancelamento, expiração, conclusão e retirada; a interface bloqueia novas criações, aceites e início neles. `features/help/DeploymentHistory.tsx` oferece os links de recuperação, sem endereço fixo no componente.
 
 A abordagem atende ao volume de demonstração. Para um histórico grande, será necessário evoluir paginação, cache e indexação. Uma confirmação não é finalização irreversível. Se o acompanhamento falhar ou atingir o limite, consulte o hash e atualize os dados antes de reenviar; uma transação pendente não é cancelada pelo fechamento do modal.
 
@@ -247,7 +247,27 @@ A configuração `vercel.json` usa a raiz do repositório como Root Directory (`
 
 A validação do manifest no build é estrutural e não substitui conferir o bytecode e a transação na rede. Republicar o frontend mantém os contratos existentes. Para consultar corridas e recuperar créditos anteriores, use os links em **Como funciona → Corridas de contratos anteriores**. O frontend publica os manifests históricos em `deployment-history.json` e aceita `?factory=<endereco>` apenas para contratos desse histórico.
 
-Atualização em 03/12/2026: frontend publicado na Vercel e manifest público conferido por HTTP, correspondente ao manifest Sepolia do repositório. O início direto entra no site após implantar a nova factory, publicar os commits correspondentes e gerar outro deployment do frontend.
+Atualização em 03/12/2026: a factory do protocolo 2 está implantada e o build local usa seu manifest. O início direto entra no site após publicar os commits correspondentes e gerar outro deployment do frontend. O frontend público ainda pode apontar para a factory anterior até essa etapa.
+
+## Implantação atual — protocolo 2 (03/12/2026)
+
+| Evidência | Valor |
+| --- | --- |
+| Chain ID | `11155111` (Sepolia) |
+| Factory | [`0x41914c4051D2bB7abd715b03568C75770a268857`](https://sepolia.etherscan.io/address/0x41914c4051D2bB7abd715b03568C75770a268857) |
+| Transação | [`0x6e919735a39c5e264b14a4af28ab007d9c19124e4bd4a1a5a459c1d182ab305d`](https://sepolia.etherscan.io/tx/0x6e919735a39c5e264b14a4af28ab007d9c19124e4bd4a1a5a459c1d182ab305d) |
+| Bloco | `12263686` |
+| Administrador | `0x5DF398Ef6858187aDE9b9bF4D81591B4fa39e9c2` |
+| Motoristas preservados | `0x5DF398Ef6858187aDE9b9bF4D81591B4fa39e9c2` e `0xd84001fA288B4AF31A4E97033c990da1a81f7A93` |
+| Prazos | aceite 300 s; início 300 s; conclusão 900 s |
+| Gas da implantação da factory | `9571027` |
+| Código implantado | Git `311658217d514c63e415faef25ba310f16d089fe`, `sourceDirty=false` |
+
+A implantação e cada habilitação aguardaram duas confirmações. A conferência posterior confirmou recibo, hash do bytecode, administrador, prazos e os dois motoristas. Os dados de criação da transação correspondem exatamente ao bytecode compilado e aos argumentos desta revisão. O manifest atual e seu histórico estão versionados em `deployments/`.
+
+Validação local: 26 testes de backend, 19 de frontend e seis cenários de navegador passaram, com tipos, lint e `frontend:release`. O cenário de recuperação também foi executado pelo link de contratos anteriores na ajuda. O build incorpora o manifest do protocolo 2 e os dois manifests históricos; não contém a chave privada nem o RPC privado da implantação.
+
+A entrada para verificar o código atual no Etherscan é `deployments/verification/sepolia-standard-input.json`: compilador `v0.8.17+commit.8df45f5f`, contrato `contracts/RideFactory.sol:RideFactory`, argumentos `300, 300, 900`. A verificação no explorador continua pendente. A republicação na Vercel e o ensaio do novo fluxo com duas carteiras reais também permanecem pendentes; os commits foram criados somente localmente.
 
 ## Implantação anterior — protocolo 1 (03/12/2026)
 
@@ -273,7 +293,7 @@ Os cenários públicos de conclusão/pagamento, cancelamento/reembolso e expira�
 
 ## Transição para início direto — protocolo 2
 
-Os contratos antigos são imutáveis. Corridas e créditos não são transferidos à nova factory. Antes da troca, preserve `deployments/history/` e a entrada de verificação histórica; copie apenas as habilitações ativas de motoristas, o administrador e os prazos para o novo deploy.
+Os contratos antigos são imutáveis. Corridas e créditos não são transferidos à nova factory. O histórico em `deployments/history/` e a entrada de verificação anterior foram preservados; a implantação do protocolo 2 mantém o administrador, as duas habilitações ativas de motoristas e os prazos anteriores.
 
 Após publicar a nova interface, as corridas da primeira factory continuam acessíveis em [consultar corridas anteriores](https://corres-dapp.vercel.app/?factory=0x6FF733144184E03E32E9D80B5A51Fe114Cfd6c0d#minhas) e em **Como funciona → Corridas de contratos anteriores**. Uma oferta aberta pode ser cancelada pelo passageiro; uma corrida aceita pode ser cancelada pelo motorista dentro do prazo. Após o prazo, qualquer carteira pode expirar pela factory. O passageiro retira o reembolso em outra transação. Corridas já em andamento podem ser concluídas normalmente; créditos liquidados permanecem sacáveis pelo beneficiário.
 
