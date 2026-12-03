@@ -118,6 +118,7 @@ export class RideGateway {
   }
 
   async create(signer: Signer, data: NewRide): Promise<ContractTransaction> {
+    if (this.deployment.protocolSchemaVersion !== protocol.schemaVersion) throw new Error('Esta factory usa o fluxo antigo. Selecione a implantação atual para criar corridas.');
     const factory = this.factory.connect(signer);
     const options = { value: data.fareWei };
     const gas = await factory.estimateGas.createRide(data.origin, data.destination, data.fareWei, options);
@@ -127,25 +128,13 @@ export class RideGateway {
     return factory.createRide(data.origin, data.destination, data.fareWei, options);
   }
 
-  async act(signer: Signer, ride: Ride, action: RideAction, signature?: string): Promise<ContractTransaction> {
+  async act(signer: Signer, ride: Ride, action: RideAction): Promise<ContractTransaction> {
+    if ((action === 'start' || action === 'accept') && this.deployment.protocolSchemaVersion !== protocol.schemaVersion) {
+      throw new Error('Esta corrida usa o contrato antigo. Aceite e início direto estão disponíveis somente nas corridas da nova factory.');
+    }
     if (!await this.factory.isRide(ride.address)) throw new Error('A corrida não pertence à factory configurada.');
     if (action === 'expire') return this.factory.connect(signer).expireRide(ride.address);
     const contract = new Contract(ride.address, this.deployment.rideAbi, signer);
-    if (action === 'start') {
-      if (!signature || !utils.isHexString(signature, 65)) throw new Error('Cole uma autorização EIP-712 válida, com 65 bytes.');
-      return contract.start(signature);
-    }
     return contract[action]();
-  }
-
-  async authorize(signer: providers.JsonRpcSigner, ride: Ride): Promise<string> {
-    const contract = new Contract(ride.address, this.deployment.rideAbi, this.provider);
-    const [passenger, driver, deadline, state] = await Promise.all([contract.passenger(), contract.driver(), contract.deadline(), contract.state()]);
-    const block = await this.provider.getBlock('latest');
-    if (!sameAddress(passenger, await signer.getAddress()) || state !== protocol.states.Accepted || block.timestamp >= deadline.toNumber()) {
-      throw new Error('Somente o passageiro pode autorizar uma corrida aceita dentro do prazo.');
-    }
-    const schema = protocol.boardingAuthorization;
-    return signer._signTypedData({ ...schema.domain, chainId: this.deployment.chainId, verifyingContract: ride.address }, schema.types, { driver, deadline });
   }
 }

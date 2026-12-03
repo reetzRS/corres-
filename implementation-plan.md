@@ -1,5 +1,20 @@
 # corrES — requisitos e plano de implementação da dApp de corridas P2P
 
+## Simplificação do início — 03/12/2026 (protocolo 2)
+
+Esta revisão substitui a autorização de embarque descrita nas etapas históricas abaixo. O motorista associado inicia com `Ride.start()` sem argumentos, assinando somente a própria transação. Mantêm-se estado aceito, prazo vigente, confirmação final pelo passageiro, pagamentos, cancelamento, expiração e retirada.
+
+Plano de execução:
+
+1. Remover EIP-712 do contrato e do protocolo compartilhado; exportar ABI e entrada de verificação atuais, preservando os artefatos da versão anterior.
+2. Remover geração, cópia e colagem de autorização da interface. Manter componentes, regras de domínio e gateway separados; atualizar ajuda e documentação.
+3. Validar motorista exclusivo, rejeição de terceiros, corrida distinta, revogação após aceite e início no limite do prazo; executar o ciclo completo com duas carteiras no navegador.
+4. Exigir protocolo 2 no build público. Publicar histórico de manifests e links em **Como funciona** para cancelar/expirar corridas anteriores e retirar créditos, sem novas criações no contrato antigo.
+5. Implantar nova factory em Sepolia, preservando administrador, motoristas habilitados e prazos. Conferir recibo, bytecode e permissões; versionar o novo manifest. A nova factory não migra fundos nem corridas.
+6. Gerar commits locais e build de entrega. Publicar os commits e republicar na Vercel; repetir o ensaio com o colega e registrar hashes.
+
+Status: implementação local concluída; validação e implantação desta revisão em andamento. O site publicado só recebe a mudança após a republicação. Este bloco prevalece sobre as descrições históricas do fluxo com assinatura.
+
 ## Atualização de implantação — 03/12/2026
 
 Factory implantada em Ethereum Sepolia (chain ID 11155111): `0x6FF733144184E03E32E9D80B5A51Fe114Cfd6c0d`, bloco 12261929. Manifest e histórico em `deployments/`; motorista configurado habilitado. Recibo e hash do bytecode conferidos na rede após o deploy. O build `frontend:release` passou com o manifest real, tipos, lint e 19 testes. Frontend publicado em https://corres-dapp.vercel.app/ e manifest público conferido por HTTP, correspondente à factory Sepolia versionada. Entrada Standard JSON exportada para verificação de código-fonte no explorador, ainda pendente. Ensaio com duas carteiras e três cenários públicos também pendente. As seções datadas de 02/12 abaixo preservam o diagnóstico anterior; esta atualização prevalece quanto ao deploy.
@@ -25,19 +40,19 @@ A inspiração é o caso **Peer-to-peer ride-hailing**, que começa na página 4
 
 Fonte obrigatória: [2026-2-Especificação do Projeto Final.pdf](<2026-2-Especificação do Projeto Final.pdf>), seção “Requisitos do projeto”, páginas 1–2. Esta revisão trata da construção, testes e publicação da dApp. Formulário sobre o problema, apresentação/slides e vídeo de testes ficam para depois da conclusão da aplicação e da hospedagem, conforme o escopo definido pelo usuário.
 
-**Resultado atualizado em 03/12/2026: dApp publicada na Vercel, com contratos implantados em Sepolia.** Frontend modular, modifiers, criação de contratos, chamada factory → corrida, reação da interface aos eventos e testes estão implementados. Restam o ensaio público com duas carteiras e o registro das evidências. A revisão atual de marca e administração de motoristas fica disponível no site após a publicação dos novos commits.
+**Resultado atualizado em 03/12/2026: dApp publicada na Vercel, com contratos implantados em Sepolia.** Frontend modular, modifiers, criação de contratos, chamada factory → corrida, reação da interface aos eventos e testes estão implementados. Restam o ensaio público com duas carteiras e o registro das evidências. A revisão de início direto exige uma nova factory e republicação do frontend; consulte o status no início deste plano.
 
 | Item do PDF | Exigência técnica | Situação atual | Ação e evidência necessárias |
 | --- | --- | --- | --- |
 | 1 — interface | Uma ou mais interfaces para interagir com o contrato. | Atendido localmente: frontend React/TypeScript com conexão de carteira, solicitação, ofertas, minhas corridas, detalhe e ciclo completo de transações. | Repetir o ciclo pela interface após implantar em Sepolia; preservar a separação entre apresentação, domínio e serviços nas revisões do design. |
 | 1 — acesso HTTP | Acesso em máquina do Labgrad3 ou nuvem pública. Para este projeto, o usuário escolheu nuvem pública. | Atendido: site publicado em https://corres-dapp.vercel.app/, com configuração Vercel versionada e manifest público correspondente ao Sepolia. | Publicar o frontend em hospedagem pública HTTPS e validar acesso em outro computador. HTTPS atende ao acesso web solicitado. |
-| 1 — blockchain | Implantar os contratos na rede de teste **Sepolia**. | Atendido: factory implantada em Sepolia, com manifest versionado e recibo/bytecode conferidos. O endereço é 0x6FF733144184E03E32E9D80B5A51Fe114Cfd6c0d. | Reutilizar a factory existente e registrar os hashes das corridas do ensaio. Outra testnet não substitui a rede exigida. |
+| 1 — blockchain | Implantar os contratos na rede de teste **Sepolia**. | Atendido: factory implantada em Sepolia, com manifest versionado e recibo/bytecode conferidos. O endereço é 0x6FF733144184E03E32E9D80B5A51Fe114Cfd6c0d. | Implantar a factory do protocolo 2 para início direto e registrar os hashes das corridas do ensaio. Outra testnet não substitui a rede exigida. |
 | 1 — código | Disponibilizar todos os códigos via GitHub. | O usuário informa que o remoto acompanha o código local anterior. Os commits desta etapa são locais; a publicação da versão completa fica para a entrega. | Confirmar publicação e acesso ao código de contratos, frontend, testes, scripts e configuração sem segredos, na versão entregue. |
 | 2 | Usar modifiers para verificações iniciais de funções. | Atendido por inspeção: `Ride.beforeDeadline` valida estado e prazo em `accept`, `start` e `complete`; `withdraw` usa `nonReentrant`. | Preservar os modifiers e demonstrar sua aplicação nos testes. Não é obrigatório que cada contrato declare um modifier próprio. |
 | 3 | Emitir eventos **e capturá-los na interface, com reação observável**. | Atendido localmente: o frontend captura logs em novos blocos e atualiza o estado; testes de navegador com duas carteiras demonstram a reação sem recarga manual. | Preservar os testes de sincronização e repetir o ensaio com RPC e contratos de Sepolia. |
 | 4 — criação | Contrato principal funcionar como factory e criar novos contratos. | Atendido por inspeção: `RideFactory.createRide` executa `new Ride` e encaminha o depósito. | Preservar teste de instâncias distintas e isolamento de estado e fundos. |
 | 4 — chamada | Contrato principal fazer chamadas a um contrato criado por ele. | Atendido: `expireRide(address)` valida o registro e chama `Ride.expire()`. Testes e ensaio local comprovam a transação factory → corrida, com crédito e retirada pelo passageiro. | Preservar cobertura de origem, prazos, estados terminais, evento, isolamento e reembolso; integrar essa entrada ao frontend. |
-| 5 | Utilizar ferramenta de testes unitários. | Atendido e executado: Hardhat/Mocha, com 25 testes passando para contratos, protocolo, deploy e administração. | Manter `npm test` reproduzível e adicionar cobertura das mudanças pendentes. A gravação do vídeo fica para a etapa posterior. |
+| 5 | Utilizar ferramenta de testes unitários. | Atendido e executado: Hardhat/Mocha, com 26 testes passando para contratos, protocolo, deploy e administração. | Manter `npm test` reproduzível e adicionar cobertura das mudanças pendentes. A gravação do vídeo fica para a etapa posterior. |
 
 Os requisitos acima são obrigatórios. A escolha de React/TypeScript/Vite, a divisão de diretórios, o provedor de hospedagem, a verificação no explorador e os testes adicionais de segurança são decisões de implementação e qualidade deste projeto; o PDF não impõe essas ferramentas específicas. Sua execução deve apoiar a entrega dos itens obrigatórios.
 
@@ -84,7 +99,7 @@ Publicação em nuvem, implantação real em Sepolia e ensaio com extensão/RPC 
 | RF01 | Conectar carteira e validar a rede | A interface exibe a conta e só habilita transações na rede configurada. Trocar conta ou rede atualiza os dados e as ações disponíveis. |
 | RF02 | Criar e financiar uma corrida em uma transação | A factory cria uma instância `Ride` com endereço próprio, passageiro, zonas, tarifa positiva em wei e prazo de aceite. O valor informado em `msg.value` deve ser igual à tarifa e é encaminhado à instância. |
 | RF03 | Descobrir e aceitar ofertas | A interface oferece o aceite de corridas abertas dentro do prazo a motoristas habilitados. O contrato verifica a habilitação no aceite. O primeiro aceite válido registra um único motorista. O passageiro da corrida e um segundo motorista têm suas tentativas rejeitadas pelo contrato. |
-| RF04 | Iniciar e finalizar | O motorista associado registra o início com autorização de embarque assinada pelo passageiro fora da blockchain. Com a corrida em andamento e dentro do prazo, o passageiro confirma a conclusão. O contrato credita a tarifa integral ao motorista. |
+| RF04 | Iniciar e finalizar | O motorista associado registra o início diretamente com `start()`, assinando a transação na própria carteira, sem autorização separada do passageiro. Com a corrida em andamento e dentro do prazo, o passageiro confirma a conclusão. O contrato credita a tarifa integral ao motorista. |
 | RF05 | Cancelar e expirar | As transições da tabela abaixo creditam o reembolso integral ao passageiro. A liquidação por prazo vencido pode ser acionada por qualquer carteira, com o destinatário fixado pelo contrato. |
 | RF06 | Retirar crédito | O beneficiário retira o valor creditado na instância da corrida. A interface distingue crédito disponível de valor já retirado e informa que a retirada exige uma transação. |
 | RF07 | Consultar corridas e acompanhar status | Passageiro e motorista veem as corridas associadas à carteira, o estado, os prazos e as ações permitidas. A criação e as mudanças aparecem após confirmação e podem ser reconstruídas ao recarregar a página. |
@@ -103,7 +118,7 @@ O repositório contém contratos, frontend funcional modular, ABIs e protocolo c
 - **Reação aos eventos validada localmente:** duas carteiras em perfis independentes atualizam a mesma corrida sem recarga manual. Repetir essa verificação na publicação em Sepolia.
 - **Publicação da versão final pendente:** o remoto acompanha a versão anterior conforme informado pelo usuário. Esta etapa cria commits locais; incluir o frontend e publicar a versão completa posteriormente.
 - **Acesso dos avaliadores:** habilitação de motoristas, disponibilidade de ETH de teste, RPC de leitura e hospedagem precisam fazer parte da entrega, com instruções reproduzíveis.
-- **Testes adicionais a completar:** ciclo de vida, permissões, reembolso, falha de transferência, assinatura com rede/motorista/prazo incorretos, expiração via factory e ferramentas de deploy/administração estão cobertos. Permanecem melhorias fora desta etapa: reentrância adversarial, limites de prazo para início/conclusão/cancelamento e disputa com duas transações de aceite pendentes; o teste atual de primeiro aceite é sequencial.
+- **Testes adicionais a completar:** ciclo de vida, permissões, reembolso, falha de transferência, início exclusivo pelo motorista e rejeição no prazo exato, expiração via factory e ferramentas de deploy/administração estão cobertos. Permanecem melhorias fora desta etapa: reentrância adversarial, limites de prazo para início/conclusão/cancelamento e disputa com duas transações de aceite pendentes; o teste atual de primeiro aceite é sequencial.
 - **Referências desatualizadas:** a implementação já está neste repositório. As etapas abaixo partem dele, sem exigir um novo diretório `final_project_blockchain`.
 
 ## Ciclo de vida da corrida
@@ -112,7 +127,7 @@ O repositório contém contratos, frontend funcional modular, ABIs e protocolo c
 | --- | --- | --- |
 | Aberta | Uma carteira habilitada e diferente da do passageiro aceita antes do prazo de aceite. | Aceita. O depósito permanece na instância e começa o prazo de início. |
 | Aberta | Passageiro cancela antes do prazo de aceite. | Cancelada. Crédito integral ao passageiro. |
-| Aceita | Motorista associado inicia antes do prazo de início com autorização de embarque válida. | Em andamento. O depósito permanece na instância e começa o prazo de conclusão. |
+| Aceita | Motorista associado chama `start()` antes do prazo de início. | Em andamento. O depósito permanece na instância e começa o prazo de conclusão. |
 | Aceita | Motorista cancela antes do prazo de início. | Cancelada. Crédito integral ao passageiro. |
 | Em andamento | Passageiro confirma antes do prazo de conclusão. | Concluída. Crédito integral ao motorista. |
 | Aberta, Aceita ou Em andamento | Qualquer carteira aciona a expiração a partir do prazo aplicável. | Expirada. Crédito integral ao passageiro. |
@@ -126,7 +141,7 @@ A confirmação pelo passageiro demonstra a regra de repasse, mas o contrato nã
 - **RideFactory** cria uma instância por solicitação e emite `RideCreated` com endereço da corrida e passageiro indexados. A criação e o encaminhamento do depósito são atômicos. Para a primeira versão, usar implantação direta da instância e medir o gas de criação.
 - **Chamada factory → corrida** adiciona o registro `isRide` e a função `expireRide(address)`. Após validar o registro, a factory chama `Ride(ride).expire()`. A instância verifica prazo e estado e credita o passageiro. O evento `RideExpired` é emitido no endereço da corrida. Uma chamada rejeitada reverte a transação inteira. Não encaminhar aceite, início, conclusão, cancelamento ou retirada, pois na instância o `msg.sender` seria a factory.
 - **Habilitação de motoristas** usa uma lista na factory. Na demonstração, a conta de implantação habilita e revoga carteiras manualmente. Cada mudança emite um evento. A instância verifica a habilitação no aceite. O painel da interface permite ao administrador chamar `setDriver` sem editar o `.env`. A revogação impede novos aceites e preserva as permissões nas corridas já aceitas.
-- **Autorização de embarque** usa uma assinatura EIP-712 do passageiro para a ação de início, vinculada à rede, ao endereço da corrida, ao motorista associado e ao prazo de início. Na demonstração, o passageiro copia a assinatura e o motorista cola na interface e envia a transação. O contrato verifica a assinatura e o estado da corrida, cuja transição impede o reuso.
+- **Início direto** usa `start()` sem argumentos, enviado pela carteira do motorista associado. O contrato verifica remetente, estado aceito e prazo. O evento `RideStarted` abre o prazo de conclusão. A confirmação final e a liberação do pagamento continuam exclusivas do passageiro.
 - **Ride** armazena participantes, tarifa, zonas, prazos, estado e crédito. Autoriza ações por conta e estado. Emite `RideAccepted` com o motorista indexado, eventos de início, conclusão, cancelamento e expiração, e um evento de retirada com beneficiário e valor. Eventos de liquidação indicam beneficiário e valor creditado.
 - **Segurança e integridade** exigem exatamente uma destinação por corrida. A retirada reduz o crédito antes da transferência, protege contra reentrância e preserva o crédito se a transferência falhar. Usar a tarifa contabilizada no depósito para liquidar, mesmo se o saldo bruto do contrato divergir. Nenhuma conta administrativa pode redirecionar a tarifa.
 - **Descoberta e sincronização** começam nos logs da factory desde o bloco da implantação. O front consulta apenas instâncias criadas pela factory configurada e lê seus estados para montar listas e validar as ações exibidas. Na testnet, consultar logs em intervalos de blocos limitados, com paginação, deduplicação e retomada após falha de RPC. Eventos e recibos confirmados acionam novas leituras. Recarregar, reconectar ou trocar de conta reconcilia os dados com a rede. Esta abordagem atende ao volume pequeno de uma demonstração.
@@ -151,7 +166,7 @@ frontend/
       transactions/ # revisão e acompanhamento de operações
       help/       # instruções de uso
     domain/       # tipos, permissões e conversões monetárias
-    services/     # acesso aos contratos, eventos e assinatura EIP-712
+    services/     # acesso aos contratos, eventos e transações
     config/       # configuração pública e exemplos isolados; catálogo vem de shared/
     styles/       # estilos e regras responsivas
 ```
@@ -163,7 +178,7 @@ Separar apresentação, acesso à blockchain e configuração. As telas não dev
 1. **Entrada e carteira:** explicar o protótipo, a rede e os passos de avaliação. Exibir conexão, conta, saldo e habilitação como motorista. Tratar ausência de extensão e rede incorreta; a troca de rede depende da aprovação na carteira. A consulta pública usa RPC de leitura independente da carteira.
 2. **Nova corrida:** selecionar as quatro zonas fictícias por nomes e IDs consistentes com o contrato, informar tarifa, visualizar prazos e confirmar depósito e gas. Validar valor positivo, precisão e saldo para tarifa mais gas estimado. Usar `parseEther`/`formatEther` e `BigNumber`, sem conversão monetária por `Number`.
 3. **Ofertas:** listar corridas abertas, tarifa, zonas e prazo restante. Explicar por que o aceite está indisponível para passageiro da própria corrida, carteira não habilitada ou oferta vencida.
-4. **Minhas corridas e detalhe:** filtrar pelo participante, exibir contrato, estado, participantes, prazos, transações e crédito. Disponibilizar aceite, cancelamento, assinatura de embarque, início, conclusão, expiração e retirada conforme a tabela de transições. A assinatura deve ser produzida pela carteira do passageiro com os dados lidos da instância; oferecer copiar e colar com instruções para o motorista.
+4. **Minhas corridas e detalhe:** filtrar pelo participante, exibir contrato, estado, participantes, prazos, transações e crédito. Disponibilizar aceite, cancelamento, início direto, conclusão, expiração e retirada conforme a tabela de transições. Somente o motorista associado pode enviar `start()`; não há campo de código ou assinatura adicional.
 5. **Ajuda para avaliação:** instruções para obter ETH de teste e habilitação de motorista, executar os cenários e verificar resultados no explorador. Consulta é aberta; atuar como motorista mantém a habilitação administrativa prevista no contrato.
 
 ### Requisitos de qualidade da interface
@@ -227,9 +242,9 @@ O plano descreve trabalho pendente, não uma declaração de que o frontend ou a
 - Conferir cada item da matriz de conformidade do PDF: interface web em nuvem pública, contratos em Sepolia, código completo no GitHub, modifiers, eventos com reação na interface, criação e chamada factory → corrida e execução de testes unitários.
 - Criar duas corridas e demonstrar que aceitar ou liquidar uma não altera os fundos nem o estado da outra.
 - Demonstrar que uma corrida concluída credita e paga ao motorista exatamente o valor depositado, sem comissão. Conferir o gas à parte. Cancelamento e expiração devolvem o mesmo valor ao passageiro.
-- Testar aceite concorrente, autoaceite, aceite sem habilitação, revogação antes e depois do aceite, início sem assinatura válida, uso da assinatura em outra corrida, chamada por terceiro, valor incorreto, instante exato do vencimento, dupla liquidação, dupla retirada e falha no recebimento. Em caso de transferência rejeitada, confirmar que o crédito permanece disponível.
+- Testar aceite concorrente, autoaceite, aceite sem habilitação, revogação antes e depois do aceite, início por passageiro ou motorista de outra corrida, chamada por terceiro, valor incorreto, instante exato do vencimento, dupla liquidação, dupla retirada e falha no recebimento. Em caso de transferência rejeitada, confirmar que o crédito permanece disponível.
 - Conferir que as duas carteiras exibem o mesmo estado após confirmação e que a interface recupera o histórico, reage à troca de conta e explica o erro quando uma ação já perdeu a validade.
-- Entregar o frontend com as telas e critérios de qualidade definidos acima. Confirmar assinatura EIP-712 pelo passageiro e uso pelo motorista pela própria interface, sem console ou chamadas manuais aos contratos.
+- Entregar o frontend com as telas e critérios de qualidade definidos acima. Confirmar início direto pelo motorista e conclusão pelo passageiro na própria interface, sem troca de código, console ou chamadas manuais aos contratos.
 - Disponibilizar contratos na testnet e site por URL HTTPS; testar a URL em outro computador, sem nó local. Demonstrar leitura sem carteira e instruções claras de conexão, rede e habilitação.
 - Registrar no README o chain ID, factory, bloco, versão, URL pública, explorador, instruções de faucet e procedimento de habilitação de motorista. Disponibilizar manifest público e código-fonte verificado da factory e de uma corrida de referência.
 - Registrar hashes e evidências dos três cenários públicos, incluindo retirada efetiva do pagamento ou reembolso. Medir gas e custo em ETH de teste separadamente da tarifa. Testes locais continuam cobrindo os estados e limites que não precisam ser repetidos integralmente na testnet.

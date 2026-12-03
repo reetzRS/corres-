@@ -39,7 +39,6 @@ export function permissions(ride: Ride, account: string | null, enabledDriver: b
   return {
     accept: connected && ride.state === 'Open' && withinDeadline && enabledDriver && !passenger,
     start: connected && ride.state === 'Accepted' && withinDeadline && driver,
-    sign: connected && ride.state === 'Accepted' && withinDeadline && passenger,
     complete: connected && ride.state === 'InProgress' && withinDeadline && passenger,
     cancel: connected && withinDeadline && ((ride.state === 'Open' && passenger) || (ride.state === 'Accepted' && driver)),
     expire: connected && active && !withinDeadline,

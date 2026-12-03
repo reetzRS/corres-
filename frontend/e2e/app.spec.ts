@@ -54,7 +54,7 @@ test('reference layout, preview review and responsive pages', async ({ page }) =
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test('two wallets complete, sign and withdraw with automatic event reconciliation', async ({ browser }) => {
+test('driver starts directly and two wallets complete and withdraw with automatic event reconciliation', async ({ browser }) => {
   const passengerContext = await browser.newContext();
   const driverContext = await browser.newContext();
   try {
@@ -74,14 +74,9 @@ test('two wallets complete, sign and withdraw with automatic event reconciliatio
     await driverDetail.getByRole('button', { name: 'Aceitar corrida' }).click();
     await confirm(driver, 'Confirmar aceite');
     await expect(passengerDetail.getByText('Aceita', { exact: true })).toBeVisible();
-    await passengerDetail.getByRole('button', { name: 'Autorizar embarque' }).click();
-    const operation = passenger.getByRole('dialog', { name: 'operação' });
-    await operation.getByRole('button', { name: 'Assinar autorização' }).click();
-    await expect(operation.getByRole('heading', { name: 'Embarque autorizado.' })).toBeVisible();
-    await operation.getByRole('button', { name: 'Voltar para o corrES' }).click();
-    const signature = await passenger.getByLabel('Autorização de embarque · entregue ao motorista').inputValue();
-    expect(signature).toMatch(/^0x[0-9a-f]{130}$/i);
-    await driver.getByLabel('Autorização recebida do passageiro').fill(signature);
+    await expect(passengerDetail.getByRole('button', { name: 'Autorizar embarque' })).toHaveCount(0);
+    await expect(driverDetail.getByRole('textbox')).toHaveCount(0);
+    await expect(driverDetail.getByRole('button', { name: 'Iniciar corrida' })).toBeEnabled();
     await driverDetail.getByRole('button', { name: 'Iniciar corrida' }).click();
     await confirm(driver, 'Registrar início');
     await expect(passengerDetail.getByText('Em andamento', { exact: true })).toBeVisible();
@@ -227,4 +222,32 @@ test('administrator enables and revokes drivers through the UI without changing 
     await passenger.getByRole('dialog', { name: 'detalhe da corrida' }).getByRole('button', { name: 'Retirar crédito' }).click();
     await confirm(passenger, 'Confirmar retirada');
   } finally { await adminContext.close(); await visitorContext.close(); await passengerContext.close(); }
+});
+
+test('previous contracts remain available for cancellation and withdrawal without exposing the old code flow', async ({ browser }) => {
+  const context = await browser.newContext();
+  try {
+    await installWallet(context, 1);
+    const page = await context.newPage();
+    const history = await (await fetch('http://127.0.0.1:4173/deployment-history.json')).json();
+    const legacy = history.find((entry: { protocolSchemaVersion: number }) => entry.protocolSchemaVersion === 1);
+    await page.goto('/#ajuda');
+    await page.getByRole('region', { name: 'Corridas de contratos anteriores' }).getByRole('link').click();
+    await expect(page).toHaveURL(new RegExp(`factory=${legacy.factoryAddress}`));
+    await connect(page);
+    await expect(page.getByText(/Você está consultando corridas do contrato antigo/)).toBeVisible();
+    await page.getByRole('button', { name: /Ver corrida/ }).click();
+    const detail = page.getByRole('dialog', { name: 'detalhe da corrida' });
+    await expect(detail.getByRole('button', { name: 'Iniciar corrida' })).toHaveCount(0);
+    await expect(detail.getByRole('textbox')).toHaveCount(0);
+    await detail.getByRole('button', { name: 'Cancelar corrida' }).click();
+    await confirm(page, 'Confirmar cancelamento');
+    await page.evaluate(() => (window as unknown as { __testWallet: { select(index: number): void } }).__testWallet.select(2));
+    await detail.getByRole('button', { name: 'Retirar crédito' }).click();
+    await confirm(page, 'Confirmar retirada');
+    await expect(detail.getByText('Retirado', { exact: true })).toBeVisible();
+    await detail.getByRole('button', { name: 'Fechar detalhe da corrida' }).click();
+    await page.goto(`/?factory=${legacy.factoryAddress}#pedir`);
+    await expect(page.getByRole('button', { name: 'Revisar solicitação' })).toBeDisabled();
+  } finally { await context.close(); }
 });

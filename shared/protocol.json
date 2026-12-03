@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "currency": { "symbol": "ETH", "decimals": 18 },
   "zones": [
     { "id": 1, "label": "Centro" },
@@ -19,16 +19,6 @@
     "acceptWindow": 300,
     "startWindow": 300,
     "completionWindow": 900
-  },
-  "boardingAuthorization": {
-    "domain": { "name": "Ride", "version": "1" },
-    "primaryType": "StartRide",
-    "types": {
-      "StartRide": [
-        { "name": "driver", "type": "address" },
-        { "name": "deadline", "type": "uint256" }
-      ]
-    }
   },
   "networks": {
     "localhost": {

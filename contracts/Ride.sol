@@ -1,19 +1,14 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.17;
 
-import "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
-import "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 import "@openzeppelin/contracts/security/ReentrancyGuard.sol";
 
 interface IDriverRegistry {
     function isDriver(address account) external view returns (bool);
 }
 
-contract Ride is EIP712, ReentrancyGuard {
+contract Ride is ReentrancyGuard {
     enum State { Open, Accepted, InProgress, Completed, Cancelled, Expired }
-
-    bytes32 public constant START_TYPEHASH =
-        keccak256("StartRide(address driver,uint256 deadline)");
 
     IDriverRegistry public immutable registry;
     address public immutable passenger;
@@ -43,7 +38,7 @@ contract Ride is EIP712, ReentrancyGuard {
         uint32 acceptWindow_,
         uint32 startWindow_,
         uint32 completionWindow_
-    ) payable EIP712("Ride", "1") {
+    ) payable {
         require(msg.value != 0, "Zero fare");
         registry = IDriverRegistry(msg.sender);
         passenger = passenger_;
@@ -70,13 +65,8 @@ contract Ride is EIP712, ReentrancyGuard {
         emit RideAccepted(driver, deadline);
     }
 
-    function start(bytes calldata authorization) external beforeDeadline(State.Accepted) {
+    function start() external beforeDeadline(State.Accepted) {
         require(msg.sender == driver, "Driver only");
-        bytes32 dataHash = keccak256(abi.encode(START_TYPEHASH, driver, deadline));
-        require(
-            ECDSA.recover(_hashTypedDataV4(dataHash), authorization) == passenger,
-            "Invalid boarding authorization"
-        );
         state = State.InProgress;
         deadline = block.timestamp + completionWindow;
         emit RideStarted(deadline);

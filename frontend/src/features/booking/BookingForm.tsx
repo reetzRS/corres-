@@ -51,7 +51,7 @@ export function BookingForm({ onWallet }: { onWallet(): void }) {
     {origin === destination && <p className="form-warning">Origem e destino são a mesma zona. Você pode continuar.</p>}
     <div className="fare-row"><label htmlFor="fare">Sua oferta pela corrida<div className="fare-field"><input ref={fareInput} id="fare" name="fare" value={fare} onChange={(event) => setFare(event.target.value)} inputMode="decimal" autoComplete="off" required aria-describedby="fare-note" aria-invalid={Boolean(error)} /><span>ETH</span></div></label><p id="fare-note">Valor integral ao motorista.<br />Gas é pago separadamente.</p></div>
     {error && <Notice error>{error}</Notice>}
-    <button className="button full" type="submit" disabled={operations.busy || runtime.loading || Boolean(data.error) || (!runtime.demo && !data.snapshot)}>Revisar solicitação</button>
+    <button className="button full" type="submit" disabled={operations.busy || runtime.loading || Boolean(data.error) || (!runtime.demo && (!data.snapshot || runtime.deployment?.protocolSchemaVersion !== protocol.schemaVersion))}>Revisar solicitação</button>
     <p className="form-foot">4 zonas fictícias · sem localização real<br />O depósito fica no contrato até a conclusão ou reembolso.</p>
   </form>;
 }

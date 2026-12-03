@@ -15,6 +15,7 @@ import { WalletProvider, useWallet } from '../features/wallet/WalletProvider';
 import { OperationsProvider } from '../features/transactions/OperationsProvider';
 import { RuntimeProvider, useRuntime } from './RuntimeProvider';
 import { useHashRoute } from './useHashRoute';
+import protocol from '../../../shared/protocol.json';
 
 function Shell() {
   const runtime = useRuntime();
@@ -32,6 +33,7 @@ function Shell() {
       <div className="header__tools"><span className="network-label"><i aria-hidden="true" />{networkLabel}<small>teste</small></span><button className="wallet-button" onClick={onWallet}><WalletCards size={18} /><span>{wallet.account && !runtime.demo ? shortAddress(wallet.account) : 'Conectar carteira'}</span></button></div>
     </header>
     <main id="main" tabIndex={-1}>
+      {runtime.deployment && runtime.deployment.protocolSchemaVersion !== protocol.schemaVersion && <Notice action={<a className="button button--secondary" href={window.location.pathname}>Abrir versão atual</a>}>Você está consultando corridas do contrato antigo. Esta visualização permite cancelamento, expiração, conclusão e retirada de créditos. Criar corridas e iniciar diretamente exige a nova factory.</Notice>}
       {runtime.error && <Notice error action={<button className="button button--secondary" onClick={() => window.location.reload()}>Recarregar</button>}>{runtime.error}</Notice>}
       {data.error && <Notice error action={<button className="button button--secondary" disabled={data.syncing} onClick={() => void data.refresh()}>Tentar novamente</button>}>{data.error}</Notice>}
       {!runtime.demo && wallet.account && wallet.walletChainId !== chainId && <Notice action={<button className="button button--secondary" onClick={onWallet}>Ajustar rede</button>}>Sua carteira está em outra rede. Você pode consultar as corridas, mas as transações estão bloqueadas.</Notice>}

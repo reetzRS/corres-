@@ -36,6 +36,25 @@ try {
   const hre = require('hardhat');
   await hre.run('compile');
   await require('./scripts/lib/deployment.js').deploy(hre, { directory: temporary, abiDirectory: path.join(temporary, 'abi'), env: {}, log() {} });
+  // Preserve a real v1 instance to test recovery of credits after the protocol cutover.
+  const legacyInput = JSON.parse(fs.readFileSync(path.join(root, 'deployments/verification/history/sepolia-0x6FF733144184E03E32E9D80B5A51Fe114Cfd6c0d-standard-input.json'), 'utf8'));
+  const legacyBuild = JSON.parse(require('solc').compile(JSON.stringify(legacyInput))).contracts;
+  const oldFactory = legacyBuild['contracts/RideFactory.sol'].RideFactory;
+  const oldRide = legacyBuild['contracts/Ride.sol'].Ride;
+  const [admin, driver, passenger] = await hre.ethers.getSigners();
+  const legacy = await new ethers.ContractFactory(oldFactory.abi, `0x${oldFactory.evm.bytecode.object}`, admin).deploy(300, 300, 900);
+  const legacyReceipt = await legacy.deployTransaction.wait();
+  await (await legacy.setDriver(driver.address, true)).wait();
+  const created = await (await legacy.connect(passenger).createRide(1, 2, 1, { value: 1 })).wait();
+  const legacyAddress = created.events.find((event) => event.event === 'RideCreated').args.ride;
+  await (await new ethers.Contract(legacyAddress, oldRide.abi, driver).accept()).wait();
+  fs.writeFileSync(path.join(temporary, 'history', `localhost-${legacy.address}.json`), JSON.stringify({
+    schemaVersion: 1, protocolSchemaVersion: 1, network: 'localhost', chainId: 31337,
+    factoryAddress: legacy.address, deploymentBlock: legacyReceipt.blockNumber,
+    deploymentBlockHash: legacyReceipt.blockHash, deploymentTransactionHash: legacyReceipt.transactionHash,
+    runtimeCodeHash: ethers.utils.keccak256(await provider.getCode(legacy.address)),
+    factoryAbi: oldFactory.abi, rideAbi: oldRide.abi, explorerUrl: null,
+  }));
   const viteBin = path.join(path.dirname(require.resolve('vite/package.json')), 'bin/vite.js');
   const vite = spawn(process.execPath, [viteBin, '--host', '127.0.0.1', '--port', '4173', '--strictPort'], {
     cwd: path.join(root, 'frontend'),

@@ -13,7 +13,7 @@ import { Countdown } from './Countdown';
 const historyLabels: Record<string, [string, string]> = {
   RideCreated: ['Oferta criada', 'Tarifa depositada na instância da corrida'],
   RideAccepted: ['Motorista associado', 'Aceite confirmado na rede'],
-  RideStarted: ['Corrida iniciada', 'Autorização do passageiro validada'],
+  RideStarted: ['Corrida iniciada', 'Início registrado pela carteira do motorista'],
   RideCompleted: ['Conclusão confirmada', 'Tarifa creditada ao motorista'],
   RideCancelled: ['Corrida cancelada', 'Tarifa creditada ao passageiro'],
   RideExpired: ['Expiração registrada', 'Tarifa creditada ao passageiro'],

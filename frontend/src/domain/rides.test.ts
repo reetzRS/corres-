@@ -38,7 +38,7 @@ describe('Permissions from chain state', () => {
     const accepted = ride({ state: 'Accepted', driver });
     expect(permissions(accepted, driver, false, 999).start).toBe(true);
     expect(permissions(accepted, driver, false, 999).cancel).toBe(true);
-    expect(permissions(accepted, passenger, false, 999).sign).toBe(true);
+    expect(permissions(accepted, passenger, false, 999).start).toBe(false);
     expect(permissions(accepted, passenger, false, 999).cancel).toBe(false);
     expect(permissions(ride({ state: 'InProgress', driver }), passenger, false, 999).complete).toBe(true);
   });

@@ -18,7 +18,6 @@ export function explainError(error: unknown): string {
     'Deadline pending': 'O prazo ainda não venceu no último bloco da rede.',
     'Driver not enabled': 'Esta carteira não está habilitada para aceitar novas corridas.',
     'Passenger cannot accept': 'O passageiro não pode aceitar a própria corrida.',
-    'Invalid boarding authorization': 'A autorização não corresponde a esta corrida, rede, motorista e prazo.',
     'Already settled': 'A corrida já foi liquidada. Atualize os dados para consultar o crédito.',
     'No credit': 'Não há crédito disponível para retirada nesta corrida.',
     'Unknown ride': 'Esta corrida não foi criada pela factory configurada.',

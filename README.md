@@ -4,7 +4,7 @@ Protótipo de solicitação e pagamento de corridas com ETH de teste. Cada corri
 
 **Site público:** [corres-dapp.vercel.app](https://corres-dapp.vercel.app/), conectado à factory Sepolia registrada em `deployments/sepolia.json`.
 
-Revisão de 03/12/2026: a marca passa a ser **corrES**, sem ponto final, e a administração de motoristas ganha um painel na interface. Esta revisão usa a factory existente; para disponibilizar a nova marca e o painel no site, publique os commits e gere um novo deployment do frontend na Vercel.
+Revisão de 03/12/2026: o motorista associado inicia a corrida diretamente com `Ride.start()`, confirmando uma transação na própria carteira. A autorização adicional do passageiro e o campo de copiar/colar foram removidos. Esta mudança exige uma nova factory (protocolo 2) e outro deployment do frontend na Vercel. A marca **corrES** e a habilitação administrativa de motoristas pela interface permanecem.
 
 ## Executar localmente
 
@@ -24,7 +24,7 @@ Recarregar um cliente preserva as corridas enquanto o nó estiver rodando. Ao en
 
 1. O passageiro chama `RideFactory.createRide` com origem, destino e tarifa em wei, enviando a mesma tarifa em ETH. Os IDs válidos são de 1 a 4 e podem coincidir.
 2. Uma carteira habilitada e distinta do passageiro aceita em até 5 minutos.
-3. O motorista tem até 5 minutos após o aceite para iniciar com uma autorização de embarque EIP-712 assinada pelo passageiro. O domínio é `Ride`, versão `1`, com ID da rede e endereço da instância. O tipo é `StartRide(address driver,uint256 deadline)`; o prazo vem da instância.
+3. O motorista associado tem até 5 minutos após o aceite para chamar `Ride.start()`, sem argumentos. Ele confirma a transação na própria carteira; o contrato verifica remetente, estado e prazo. O passageiro não precisa gerar ou enviar código nem assinatura adicional.
 4. Após o início, o passageiro tem até 15 minutos para confirmar. A confirmação credita ao motorista a tarifa integral. O passageiro pode cancelar enquanto a oferta está aberta, e o motorista pode cancelar depois do aceite e antes do início, dentro dos respectivos prazos.
 5. A partir do prazo vigente, qualquer carteira pode chamar `RideFactory.expireRide(endereco)` para expirar uma corrida criada por essa factory. Ela valida `isRide(endereco)` e chama `Ride.expire()` na mesma transação. A instância continua verificando prazo e estado, credita o passageiro e emite `RideExpired` em seu próprio endereço. Chamar `Ride.expire()` diretamente também continua permitido.
 6. Cancelamento e expiração creditam a tarifa ao passageiro. O beneficiário chama `Ride.withdraw()` diretamente para receber o crédito em uma transação separada. A factory não recebe a tarifa e não pode redirecionar o crédito. Aceite, início, conclusão e cancelamento também permanecem diretamente na corrida: numa chamada encaminhada pela factory, `msg.sender` seria o endereço dela.
@@ -39,7 +39,7 @@ A interface React/TypeScript está em `frontend/`, como workspace npm. O [estudo
 npm run frontend
 ```
 
-Abra `http://127.0.0.1:5173/?demo=1` para revisar a aparência sem nó ou extensão de carteira. Esse modo tem exemplos explicitamente identificados, permite navegar, filtrar, consultar detalhes e revisar o formulário; não cria corridas, não assina autorizações e não simula transferências nem conexão de carteiras fictícias. O arquivo `src/config/examples.ts` fica separado da integração real.
+Abra `http://127.0.0.1:5173/?demo=1` para revisar a aparência sem nó ou extensão de carteira. Esse modo tem exemplos explicitamente identificados, permite navegar, filtrar, consultar detalhes e revisar o formulário; não cria corridas nem simula transferências nem conexão de carteiras fictícias. O arquivo `src/config/examples.ts` fica separado da integração real.
 
 Para usar os contratos, mantenha três terminais:
 
@@ -47,11 +47,11 @@ Para usar os contratos, mantenha três terminais:
 2. `npm run deploy:local` — gera o manifest e habilita a segunda conta como motorista.
 3. `npm run frontend` — abra `http://127.0.0.1:5173/`, sem `?demo=1`.
 
-Use uma carteira com extensão compatível com Ethereum. Selecione Hardhat local, chain ID `31337`, RPC `http://127.0.0.1:8545`; o modal também oferece a troca/adição da rede com aprovação do usuário. Use contas do seu nó local para experimentar. O papel é definido por corrida: qualquer conta pode pedir, enquanto o aceite exige habilitação e uma conta diferente da do passageiro. A administração de motoristas continua no script administrativo.
+Use uma carteira com extensão compatível com Ethereum. Selecione Hardhat local, chain ID `31337`, RPC `http://127.0.0.1:8545`; o modal também oferece a troca/adição da rede com aprovação do usuário. Use contas do seu nó local para experimentar. O papel é definido por corrida: qualquer conta pode pedir, enquanto o aceite exige habilitação e uma conta diferente da do passageiro. O administrador habilita motoristas pelo painel da carteira ou pelo script administrativo.
 
 O Vite serve o manifest local diretamente em `/deployment.json`; depois de reiniciar o nó, execute outro deploy e recarregue a página. Bytecode e bloco de implantação são conferidos antes de carregar as corridas. Uma implantação configurada e indisponível produz um erro visível; a interface não substitui silenciosamente dados reais por exemplos.
 
-Em desenvolvimento, a rede padrão é localhost; em build, Sepolia. Para testar o frontend com uma implantação Sepolia existente, configure `frontend/.env.local` conforme `frontend/.env.example`, ou execute `VITE_NETWORK=sepolia npm run frontend`. O RPC de leitura funciona sem carteira. A conexão da carteira é necessária para assinaturas e transações.
+Em desenvolvimento, a rede padrão é localhost; em build, Sepolia. Para testar o frontend com uma implantação Sepolia existente, configure `frontend/.env.local` conforme `frontend/.env.example`, ou execute `VITE_NETWORK=sepolia npm run frontend`. O RPC de leitura funciona sem carteira. A conexão da carteira é necessária para enviar e assinar transações.
 
 ```sh
 npm run frontend:check
@@ -72,11 +72,11 @@ O objetivo é permitir revisões com o designer sem reescrever a integração. A
 | Componentes visuais | `src/components/` | Marca, modal acessível, avisos, cabeçalhos, rota e links do explorador. Não enviam transações. |
 | Funcionalidades | `src/features/booking`, `rides`, `wallet`, `drivers`, `transactions`, `help` | Formulário, ofertas, minhas corridas, detalhe, ações, carteira, habilitação de motoristas, revisão de operações e ajuda. |
 | Domínio | `src/domain/` | Tipos, permissões, estados, comparação de valores e conversão exata entre ETH e wei. Sem React ou chamadas RPC. |
-| Serviços | `src/services/` | Leitura dos contratos e eventos, envio de ações, autorização EIP-712, confirmação em RPC fixo e tradução de erros. |
+| Serviços | `src/services/` | Leitura dos contratos e eventos, envio de ações, confirmação em RPC fixo e tradução de erros. |
 | Configuração | `src/config/` | Validação do manifest, seleção da rede, links e exemplos exclusivamente visuais. |
 | Estilos | `src/styles/` | Tokens, elementos básicos, layout, corridas e superfícies de modal. |
 
-O fluxo é: telas consomem providers/hooks; as regras de permissão vêm do domínio; a comunicação com os contratos passa por `RideGateway`. Não instancie contratos dentro de novos componentes visuais nem mantenha um segundo estado de corridas nas telas. Inputs, filtros e assinaturas temporárias podem ser locais; fundos, papéis, prazos e estados vêm da blockchain.
+O fluxo é: telas consomem providers/hooks; as regras de permissão vêm do domínio; a comunicação com os contratos passa por `RideGateway`. Não instancie contratos dentro de novos componentes visuais nem mantenha um segundo estado de corridas nas telas. Inputs e filtros podem ser locais; fundos, papéis, prazos e estados vêm da blockchain.
 
 ### Onde fazer cada alteração
 
@@ -93,10 +93,10 @@ O fluxo é: telas consomem providers/hooks; as regras de permissão vêm do dom�
 | Solicitação de habilitação e painel administrativo | `features/drivers/DriverAccess.tsx` e `DriverAdminPanel.tsx`; validação de endereço em `domain/drivers.ts` e chamada on-chain em `services/rideGateway.ts` |
 | Texto de ajuda e instruções | `features/help/HelpPage.tsx` |
 | Mensagens de falha | `src/services/errors.ts` |
-| Regras, estados, zonas ou assinatura | Primeiro contratos e `shared/protocol.json`; depois testes, ABIs e integração |
+| Regras, estados, zonas ou versão do protocolo | Primeiro contratos e `shared/protocol.json`; depois testes, ABIs e integração |
 | Descoberta e atualização por eventos | `src/services/rideGateway.ts` e `features/rides/useRideData.ts` |
 
-Os caminhos desta tabela são relativos a `frontend/src`, salvo quando começam com `src/` ou `shared/`. A fonte de verdade de IDs de zonas, enum e schema de assinatura é `shared/protocol.json`; não duplique esse catálogo no JSX. As fontes Open Sans/Open Sans Condensed foram preservadas da referência, com licença e créditos em `frontend/public/fonts/`.
+Os caminhos desta tabela são relativos a `frontend/src`, salvo quando começam com `src/` ou `shared/`. A fonte de verdade de IDs de zonas, enum e versão do protocolo é `shared/protocol.json`; não duplique esse catálogo no JSX. As fontes Open Sans/Open Sans Condensed foram preservadas da referência, com licença e créditos em `frontend/public/fonts/`.
 
 ### Estado, sincronização e transações
 
@@ -106,8 +106,9 @@ Os caminhos desta tabela são relativos a `frontend/src`, salvo quando começam 
 - `RideGateway.snapshot()` consulta logs da factory e das instâncias em intervalos de até 1.000 blocos, com concorrência limitada. Os eventos acionam a reconstrução e as leituras usam o mesmo bloco. O checkpoint só avança depois de todas as consultas terem sucesso. Uma reorganização invalida o checkpoint e reconstrói o histórico em memória.
 - `useRideData` serializa pedidos de atualização e descarta respostas de contas antigas. Os listeners são removidos no cleanup. Recarregar a página reconstrói corridas confirmadas a partir dos logs; não depende de `localStorage` para fundos ou histórico.
 - As permissões usam o timestamp do último bloco. `Countdown` apenas interpola a exibição; não libera ações, não expira a corrida e não credita fundos pelo relógio do navegador.
-- `OperationsProvider` separa revisão, aprovação, envio, confirmação, assinatura e falha; impede duplicar a operação em andamento e oferece acompanhamento em segundo plano. `services/confirmation.ts` acompanha o hash no RPC de leitura fixo, reconhece substituição/cancelamento pelo nonce e limita a espera a três minutos. Trocar de rede na extensão não troca o RPC usado para acompanhar uma transação já enviada.
-- A assinatura EIP-712 é produzida com motorista e prazo relidos do contrato. Ela pode ser copiada e colada pelo motorista. O detalhe descarta o campo local quando conta, rede, corrida, estado ou prazo mudam. Não se encaminham ações de passageiro/motorista pela factory; somente a expiração usa essa entrada.
+- `OperationsProvider` separa revisão, aprovação, envio, confirmação e falha; impede duplicar a operação em andamento e oferece acompanhamento em segundo plano. `services/confirmation.ts` acompanha o hash no RPC de leitura fixo, reconhece substituição/cancelamento pelo nonce e limita a espera a três minutos. Trocar de rede na extensão não troca o RPC usado para acompanhar uma transação já enviada.
+- `RideActions` oferece **Iniciar corrida** somente ao motorista associado de uma corrida aceita e dentro do prazo. O gateway envia `start()` sem payload adicional. O contrato impõe a mesma permissão, independentemente da interface. Não se encaminham ações de passageiro/motorista pela factory; somente a expiração usa essa entrada.
+- `protocolSchemaVersion` diferencia implantações antigas (1, `start(bytes)`) da atual (2, `start()`). A ABI é conferida contra essa versão. Contratos antigos ficam disponíveis para consulta, cancelamento, expiração, conclusão e retirada; a interface bloqueia novas criações e início neles. `features/help/DeploymentHistory.tsx` oferece os links de recuperação, sem endereço fixo no componente.
 
 A abordagem atende ao volume de demonstração. Para um histórico grande, será necessário evoluir paginação, cache e indexação. Uma confirmação não é finalização irreversível. Se o acompanhamento falhar ou atingir o limite, consulte o hash e atualize os dados antes de reenviar; uma transação pendente não é cancelada pelo fechamento do modal.
 
@@ -115,11 +116,11 @@ A abordagem atende ao volume de demonstração. Para um histórico grande, será
 
 `frontend:test` usa Vitest/Testing Library para dinheiro com precisão de wei, permissões e limites de prazo, prévia sem transações e acompanhamento de confirmações/substituições. `frontend:check` executa TypeScript estrito e ESLint, incluindo regras de hooks.
 
-`frontend:e2e` usa Playwright com Google Chrome instalado (`PLAYWRIGHT_CHANNEL` permite selecionar outro canal instalado). O teste inicia e encerra um nó exclusivo em `127.0.0.1:18545` e Vite em `127.0.0.1:4173`, com manifests em uma pasta temporária. Ele falha se a porta do nó já estiver ocupada e não sobrescreve o deploy local do desenvolvedor. As carteiras são adaptadores EIP-1193 de teste para contas desbloqueadas desse nó; assinaturas, transações, eventos e pagamentos são executados nos contratos reais locais. Esse adaptador não faz parte do bundle de produção.
+`frontend:e2e` usa Playwright com Google Chrome instalado (`PLAYWRIGHT_CHANNEL` permite selecionar outro canal instalado). O teste inicia e encerra um nó exclusivo em `127.0.0.1:18545` e Vite em `127.0.0.1:4173`, com manifests em uma pasta temporária. Ele falha se a porta do nó já estiver ocupada e não sobrescreve o deploy local do desenvolvedor. As carteiras são adaptadores EIP-1193 de teste para contas desbloqueadas desse nó; transações, eventos e pagamentos são executados nos contratos reais locais. Esse adaptador não faz parte do bundle de produção.
 
-Os cenários cobrem layout em desktop/360 px, ausência de rolagem horizontal, ciclo com duas carteiras e atualização automática entre clientes, autorização de embarque, pagamento e retirada, cancelamento, expiração pela factory, reembolso, recuperação após recarga, mudanças de conta/rede e acompanhamento de transação durante troca de rede. A validação com extensão e RPC de Sepolia ocorre na etapa de publicação pública.
+Os cenários cobrem layout em desktop/360 px, ausência de rolagem horizontal, ciclo com duas carteiras e atualização automática entre clientes, início direto pelo motorista, pagamento e retirada, cancelamento, expiração pela factory, reembolso, recuperação após recarga, mudanças de conta/rede e acompanhamento de transação durante troca de rede. A validação com extensão e RPC de Sepolia ocorre na etapa de publicação pública.
 
-Na revisão de marca e cadastro, os cinco cenários de navegador também validam `corrES` no título e no logotipo e o fluxo administrativo: um visitante sem habilitação compartilha seu endereço, o administrador o habilita pela interface e a carteira do visitante passa a aceitar corridas. A revogação preserva as ações em corridas já aceitas. Endereço zero é rejeitado antes da assinatura e repetir uma configuração já aplicada não envia outra transação. Tipos, lint, 19 testes do frontend e build de entrega passaram nesta revisão.
+Os seis cenários de navegador também validam o início direto e a recuperação de crédito de uma instância real do protocolo 1, compilada com a entrada histórica arquivada. Também validam `corrES` no título e no logotipo e o fluxo administrativo: um visitante sem habilitação compartilha seu endereço, o administrador o habilita pela interface e a carteira do visitante passa a aceitar corridas. A revogação preserva as ações em corridas já aceitas. Endereço zero é rejeitado antes da assinatura e repetir uma configuração já aplicada não envia outra transação. Tipos, lint, 19 testes do frontend e build de entrega passaram nesta revisão.
 
 ## Integração com o frontend
 
@@ -127,33 +128,24 @@ A estrutura visual do frontend pode ser desenvolvida independentemente. Os arqui
 
 | Arquivo | Conteúdo |
 | --- | --- |
-| `shared/protocol.json` | Zonas fictícias com IDs de 1 a 4, estados numéricos, moeda, prazos padrão, redes e schema EIP-712. Os nomes das zonas são rótulos de demonstração; os IDs são os valores usados no contrato. |
+| `shared/protocol.json` | Zonas fictícias com IDs de 1 a 4, estados numéricos, moeda, prazos padrão, redes e versão do protocolo. Os nomes das zonas são rótulos de demonstração; os IDs são os valores usados no contrato. |
 | `shared/abi/RideFactory.json` | ABI compilada da factory, incluindo `isRide` e `expireRide`. |
 | `shared/abi/Ride.json` | ABI compilada da corrida e seus eventos. |
 | `deployments/<rede>.json` | Endereço, bloco inicial para consulta dos logs, rede, prazos efetivos e ABIs daquela implantação. Os valores do contrato/manifest prevalecem sobre os prazos padrão. |
 
-`npm run export:contracts` regenera as ABIs sem realizar deploy. A suíte verifica se as ABIs versionadas correspondem aos contratos compilados e se o schema EIP-712 permite iniciar uma corrida. Ao mudar os contratos, regenere as ABIs, execute os testes e publique uma nova factory antes de atualizar o manifest usado pela interface. Não combine um endereço antigo com uma ABI nova incompatível.
+`npm run export:contracts` regenera as ABIs e a entrada Standard JSON de verificação do código atual, sem realizar deploy. A suíte confere ABIs, início exclusivo pelo motorista, limite de prazo e bloqueio de publicação com manifest antigo. A entrada da versão anterior está preservada em `deployments/verification/history/`. Ao mudar os contratos, regenere as ABIs, execute os testes e publique uma nova factory antes de atualizar o manifest usado pela interface. Não combine um endereço antigo com uma ABI nova incompatível.
 
 Para conectar, valide o chain ID da carteira contra o manifest. Instancie a factory com `factoryAddress` e sua ABI. Descubra as corridas por `RideCreated` a partir de `deploymentBlock`, consultando intervalos de blocos limitados. Use somente endereços dessa factory, reconciliando o resultado com o estado atual das instâncias. O registro `isRide` pode confirmar a origem de uma instância. Uma nova factory não migra corridas nem créditos de implantações anteriores.
 
-A assinatura de embarque usa os dados da corrida aceita. Exemplo com ethers 5, após validar rede, estado e conta do passageiro:
+O início é uma transação do motorista associado. Exemplo com ethers 5, após validar rede, estado e conta:
 
 ```js
-const schema = protocol.boardingAuthorization;
-const domain = {
-  ...schema.domain,
-  chainId: manifest.chainId,
-  verifyingContract: ride.address,
-};
-const value = {
-  driver: await ride.driver(),
-  deadline: await ride.deadline(),
-};
-const signature = await passengerSigner._signTypedData(domain, schema.types, value);
-// O motorista recebe a assinatura e executa ride.connect(driverSigner).start(signature).
+const tx = await ride.connect(driverSigner).start();
+await tx.wait(1);
+// Releia state() e deadline() após a confirmação.
 ```
 
-Assinar não envia transação nem paga gas. A autorização só funciona na rede, corrida, motorista e prazo assinados. Converta tarifas com `ethers.utils.parseEther` e exiba com `formatEther`, sem usar ponto flutuante. `credit` é um valor disponível para retirada; não significa que o ETH já chegou à carteira.
+A carteira assina a própria transação e o motorista paga o gas. O passageiro continua sendo o único participante que confirma a conclusão e libera o pagamento. Converta tarifas com `ethers.utils.parseEther` e exiba com `formatEther`, sem usar ponto flutuante. `credit` é um valor disponível para retirada; não significa que o ETH já chegou à carteira.
 
 | Evento | Endereço emissor | Reação esperada da interface |
 | --- | --- | --- |
@@ -195,7 +187,7 @@ Antes de divulgar a implantação, confira a transação e o bytecode em `https:
 
 ### Pela interface
 
-A factory atual mantém a aprovação pelo administrador. O visitante pode solicitar habilitação compartilhando seu endereço; somente a transação assinada pelo administrador efetiva a permissão. Este modelo foi escolhido para manter a factory já implantada e dispensar alterações no `.env` a cada participante.
+A factory atual mantém a aprovação pelo administrador. O visitante pode solicitar habilitação compartilhando seu endereço; somente a transação assinada pelo administrador efetiva a permissão. Este modelo mantém a aprovação administrativa e dispensa alterações no `.env` a cada participante.
 
 Para quem quer dirigir:
 
@@ -240,24 +232,24 @@ Os dados da versão real vêm dos contratos e dos eventos em Sepolia; não exist
 
 - Crie ofertas no começo do ensaio: elas têm cinco minutos para receber um aceite. Para uma oferta vencida, registre a expiração e retire o reembolso em vez de deixar o depósito pendente.
 - Execute uma corrida até a conclusão e a retirada do motorista, outra até cancelamento e retirada do passageiro e outra até expiração pela factory e retirada do passageiro. O histórico confirmado fica disponível após recarregar o site.
-- Confira a atualização automática entre os participantes, a autorização de embarque e os registros no explorador. Registre os hashes das operações e a versão publicada para os avaliadores.
+- Confira a atualização automática entre os participantes, o início direto pelo motorista e os registros no explorador. Registre os hashes das operações e a versão publicada para os avaliadores.
 - `?demo=1` continua disponível para revisar o visual com exemplos. Esse modo não cria dados na rede nem representa o resultado do ensaio real.
 
 ## Publicação na Vercel
 
 A configuração `vercel.json` usa a raiz do repositório como Root Directory (`.`), instala os workspaces com `npm ci` e publica `frontend/dist`. Mantenha a raiz selecionada ao importar o repositório: o frontend depende também de `shared/` e `deployments/`. Use Node.js 22.x na Vercel. Referência: [configuração de build da Vercel](https://vercel.com/docs/builds/configure-a-build).
 
-1. Para esta implantação, reutilize a factory e o manifest Sepolia já versionados. Um novo deploy de contrato só é necessário se suas regras mudarem.
+1. O início direto muda o contrato: implante uma factory do protocolo 2 e versione seu manifest antes da publicação. Depois disso, revisões somente visuais podem reutilizar a nova factory.
 2. Confira `deployments/sepolia.json` e seu histórico. Verifique a factory no explorador e execute os cenários públicos descritos acima.
 3. Importe o repositório na Vercel com Root Directory `.`. Configure `VITE_NETWORK=sepolia`, `VITE_BASE_PATH=/` e `VITE_PUBLIC_RPC_URL` com um endpoint HTTPS destinado a uso público no navegador. Não cadastre `SEPOLIA_PRIVATE_KEY` ou credenciais privadas na hospedagem.
-4. O comando `npm run frontend:release` verifica o manifest Sepolia, tipos, lint, testes do frontend e build. Sem manifest válido, a publicação é bloqueada; `frontend:build` continua disponível para prévias locais.
+4. O comando `npm run frontend:release` verifica o manifest Sepolia, tipos, lint, testes do frontend e build. Sem manifest válido do protocolo atual e ABI `start()`, a publicação é bloqueada; `frontend:build` continua disponível para prévias locais.
 5. Valide a URL publicada: leitura sem carteira, rede 11155111, links do explorador e ciclo com duas carteiras. Repita o ensaio em outro computador. A URL atual é [corres-dapp.vercel.app](https://corres-dapp.vercel.app/).
 
-A validação do manifest no build é estrutural e não substitui conferir o bytecode e a transação na rede. Republicar o frontend mantém os contratos existentes. Para recuperação, utilize o deployment anterior da Vercel com o manifest correspondente.
+A validação do manifest no build é estrutural e não substitui conferir o bytecode e a transação na rede. Republicar o frontend mantém os contratos existentes. Para consultar corridas e recuperar créditos anteriores, use os links em **Como funciona → Corridas de contratos anteriores**. O frontend publica os manifests históricos em `deployment-history.json` e aceita `?factory=<endereco>` apenas para contratos desse histórico.
 
-Atualização em 03/12/2026: frontend publicado na Vercel e manifest público conferido por HTTP, correspondente ao manifest Sepolia do repositório. As alterações de marca e do painel de motoristas desta revisão entram no site após publicar os respectivos commits e gerar outro deployment do frontend.
+Atualização em 03/12/2026: frontend publicado na Vercel e manifest público conferido por HTTP, correspondente ao manifest Sepolia do repositório. O início direto entra no site após implantar a nova factory, publicar os commits correspondentes e gerar outro deployment do frontend.
 
-## Implantação Sepolia — 03/12/2026
+## Implantação anterior — protocolo 1 (03/12/2026)
 
 | Evidência | Valor |
 | --- | --- |
@@ -273,8 +265,16 @@ Atualização em 03/12/2026: frontend publicado na Vercel e manifest público co
 
 O deploy aguardou duas confirmações. Bytecode e recibo foram consultados novamente e correspondem ao manifest. `frontend:release` passou (tipos, lint, 19 testes e build); o manifest do artefato corresponde ao de Sepolia. O RPC público padrão respondeu ao chain ID e retornou CORS `*`; consulta de histórico e sincronização devem ser exercitadas no ensaio público. A checagem do artefato não encontrou a chave privada nem a URL de RPC privada usada na implantação.
 
-O manifest registra a revisão Git e `sourceDirty=true`, pois os preparativos de hospedagem ainda eram alterações locais no momento do deploy. Preserve o manifest e o histórico junto da versão entregue. Não é necessário implantar outra factory para publicar o frontend.
+O manifest registra a revisão Git e `sourceDirty=true`, pois os preparativos de hospedagem ainda eram alterações locais no momento do deploy. Preserve o manifest e o histórico junto da versão entregue. Este endereço continua executando a regra antiga e não permite início direto. A atualização exige outra factory; alterar somente a ABI ou o frontend não muda contratos já implantados.
 
-A verificação de código-fonte no explorador ainda está pendente. O arquivo `deployments/verification/sepolia-standard-input.json` contém a entrada completa do compilador para a opção Solidity Standard JSON Input do Etherscan. Selecione o compilador `v0.8.17+commit.8df45f5f`, contrato `contracts/RideFactory.sol:RideFactory` e argumentos de construção `300, 300, 900` (ABI-encoded, quando solicitado). As configurações de otimização já estão na entrada JSON. Isso prepara a verificação, sem declarar o código como verificado.
+A verificação de código-fonte no explorador ainda está pendente. O arquivo `deployments/verification/history/sepolia-0x6FF733144184E03E32E9D80B5A51Fe114Cfd6c0d-standard-input.json` contém a entrada completa do compilador desta versão anterior para a opção Solidity Standard JSON Input do Etherscan. Selecione o compilador `v0.8.17+commit.8df45f5f`, contrato `contracts/RideFactory.sol:RideFactory` e argumentos de construção `300, 300, 900` (ABI-encoded, quando solicitado). As configurações de otimização já estão na entrada JSON. Isso prepara a verificação, sem declarar o código como verificado.
 
 Os cenários públicos de conclusão/pagamento, cancelamento/reembolso e expiração/reembolso com duas carteiras ainda precisam ter suas evidências registradas. A carteira inicialmente habilitada também é administradora; ela pode habilitar outras carteiras pela interface. Use duas contas diferentes como passageiro e motorista em cada corrida.
+
+## Transição para início direto — protocolo 2
+
+Os contratos antigos são imutáveis. Corridas e créditos não são transferidos à nova factory. Antes da troca, preserve `deployments/history/` e a entrada de verificação histórica; copie apenas as habilitações ativas de motoristas, o administrador e os prazos para o novo deploy.
+
+Após publicar a nova interface, as corridas da primeira factory continuam acessíveis em [consultar corridas anteriores](https://corres-dapp.vercel.app/?factory=0x6FF733144184E03E32E9D80B5A51Fe114Cfd6c0d#minhas) e em **Como funciona → Corridas de contratos anteriores**. Uma oferta aberta pode ser cancelada pelo passageiro; uma corrida aceita pode ser cancelada pelo motorista dentro do prazo. Após o prazo, qualquer carteira pode expirar pela factory. O passageiro retira o reembolso em outra transação. Corridas já em andamento podem ser concluídas normalmente; créditos liquidados permanecem sacáveis pelo beneficiário.
+
+O build de entrega recusa manifests do protocolo 1, evitando publicar uma interface de início direto ligada ao contrato antigo. `frontend:build` continua disponível para prévias e consulta histórica; a publicação deve usar `frontend:release`. O site público permanece na versão anterior até a republicação na Vercel.

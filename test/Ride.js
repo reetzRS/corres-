@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const { ethers, network } = require("hardhat");
 
 const fare = ethers.utils.parseEther("0.05");
-const { states: State, boardingAuthorization } = require("../shared/protocol.json");
+const { states: State } = require("../shared/protocol.json");
 
 describe("Ride lifecycle", function () {
   let admin, passenger, driver, otherDriver, outsider, factory;
@@ -24,18 +24,6 @@ describe("Ride lifecycle", function () {
 
   async function createRide(destination = 2) {
     return rideFrom(await factory.connect(passenger).createRide(1, destination, fare, { value: fare }));
-  }
-
-  async function signBoarding(ride, signer = passenger) {
-    return signer._signTypedData(
-      {
-        ...boardingAuthorization.domain,
-        chainId: (await ethers.provider.getNetwork()).chainId,
-        verifyingContract: ride.address,
-      },
-      boardingAuthorization.types,
-      { driver: await ride.driver(), deadline: await ride.deadline() },
-    );
   }
 
   async function assertCredit(ride, recipient) {
@@ -66,28 +54,46 @@ describe("Ride lifecycle", function () {
     assert.equal(await ride.driver(), driver.address);
   });
 
-  it("requires the passenger signature for the specific ride and preserves accepted rides on revocation", async function () {
+  it("allows only the associated driver to start directly and preserves accepted rides on revocation", async function () {
     const ride = await createRide();
     const secondRide = await createRide();
     await (await ride.connect(driver).accept()).wait();
-    await (await secondRide.connect(driver).accept()).wait();
-    const authorization = await signBoarding(ride);
+    await (await secondRide.connect(otherDriver).accept()).wait();
     const thirdRide = await createRide();
     await (await factory.setDriver(driver.address, false)).wait();
     await assert.rejects(thirdRide.connect(driver).accept(), /Driver not enabled/);
-    await assert.rejects(ride.connect(outsider).start(authorization), /Driver only/);
-    await assert.rejects(ride.connect(driver).start(await signBoarding(ride, outsider)), /Invalid boarding authorization/);
-    await assert.rejects(secondRide.connect(driver).start(authorization), /Invalid boarding authorization/);
-    await (await ride.connect(driver).start(authorization)).wait();
-    await assert.rejects(ride.connect(driver).start(authorization), /Invalid state/);
+    for (const signer of [admin, passenger, outsider, otherDriver]) {
+      await assert.rejects(ride.connect(signer).start(), /Driver only/);
+    }
+    await assert.rejects(secondRide.connect(driver).start(), /Driver only/);
+    const deadline = (await ride.deadline()).toNumber();
+    await network.provider.send("evm_setNextBlockTimestamp", [deadline - 1]);
+    const receipt = await (await ride.connect(driver).start()).wait();
+    assert.equal((await ethers.provider.getBlock(receipt.blockNumber)).timestamp, deadline - 1);
+    assert.equal((await ride.deadline()).toNumber(), deadline - 1 + 900);
+    assert.equal(await ride.state(), State.InProgress);
+    assert.ok((await ride.credit()).isZero());
+    assert.ok((await ethers.provider.getBalance(ride.address)).eq(fare));
+    await assert.rejects(ride.connect(driver).start(), /Invalid state/);
     assert.equal(await secondRide.state(), State.Accepted);
+  });
+
+  it("rejects a start mined exactly at the deadline and preserves the refundable deposit", async function () {
+    const ride = await createRide();
+    await (await ride.connect(driver).accept()).wait();
+    await network.provider.send("evm_setNextBlockTimestamp", [(await ride.deadline()).toNumber()]);
+    await assert.rejects(ride.connect(driver).start({ gasLimit: 300000 }), /Deadline reached/);
+    assert.equal(await ride.state(), State.Accepted);
+    assert.ok((await ride.credit()).isZero());
+    await (await factory.connect(outsider).expireRide(ride.address)).wait();
+    await assertCredit(ride, passenger.address);
   });
 
   it("pays the driver the full fare independently of gas and other rides", async function () {
     const ride = await createRide();
     const otherRide = await createRide();
     await (await ride.connect(driver).accept()).wait();
-    await (await ride.connect(driver).start(await signBoarding(ride))).wait();
+    await (await ride.connect(driver).start()).wait();
     await assert.rejects(ride.connect(driver).complete(), /Passenger only/);
     await (await ride.connect(passenger).complete()).wait();
     await assertCredit(ride, driver.address);
@@ -122,7 +128,7 @@ describe("Ride lifecycle", function () {
       const ride = await createRide();
       if (phase !== "open") await (await ride.connect(driver).accept()).wait();
       if (phase === "in progress") {
-        await (await ride.connect(driver).start(await signBoarding(ride))).wait();
+        await (await ride.connect(driver).start()).wait();
       }
       await assert.rejects(ride.connect(outsider).expire(), /Deadline pending/);
       const deadline = (await ride.deadline()).toNumber();
@@ -173,7 +179,7 @@ describe("Ride lifecycle", function () {
         const untouched = await createRide();
         if (phase !== "open") await (await ride.connect(driver).accept()).wait();
         if (phase === "in progress") {
-          await (await ride.connect(driver).start(await signBoarding(ride))).wait();
+          await (await ride.connect(driver).start()).wait();
         }
         const state = await ride.state();
         await assert.rejects(factory.connect(outsider).expireRide(ride.address), /Deadline pending/);
@@ -210,7 +216,7 @@ describe("Ride lifecycle", function () {
         const ride = await createRide();
         if (outcome === "completed") {
           await (await ride.connect(driver).accept()).wait();
-          await (await ride.connect(driver).start(await signBoarding(ride))).wait();
+          await (await ride.connect(driver).start()).wait();
           await (await ride.connect(passenger).complete()).wait();
         } else {
           await (await ride.connect(passenger).cancel()).wait();

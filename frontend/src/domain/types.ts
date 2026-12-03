@@ -8,6 +8,7 @@ export type Windows = typeof protocol.defaultWindows;
 
 export interface Deployment {
   schemaVersion: number;
+  protocolSchemaVersion: number;
   network: NetworkName;
   chainId: number;
   factoryAddress: string;
