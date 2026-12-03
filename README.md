@@ -161,7 +161,7 @@ Ensaio de integração: abrir dois perfis de navegador, criar a corrida como pas
 
 ## Preparar e implantar em Sepolia
 
-O projeto exige Sepolia, chain ID `11155111`. Os scripts estão preparados; este repositório ainda não contém uma implantação pública. Crie `.env` a partir de `.env.example` e configure:
+O projeto exige Sepolia, chain ID `11155111`. A factory foi implantada em 03/12/2026; os dados estão registrados abaixo e em `deployments/sepolia.json`. Para reproduzir uma nova implantação, siga os passos desta seção. Crie `.env` a partir de `.env.example` e configure:
 
 - `SEPOLIA_RPC_URL`: RPC HTTPS da rede, acessível pela máquina de implantação.
 - `SEPOLIA_PRIVATE_KEY`: chave de uma carteira dedicada aos testes, com ETH de Sepolia para gas. Não use as chaves conhecidas do Hardhat nem uma carteira de uso pessoal.
@@ -201,4 +201,40 @@ Substitua o endereço do exemplo por uma carteira válida. O comando lê o manif
 
 Os participantes precisam de ETH de teste para as próprias transações, além do depósito do passageiro. O cadastro usa somente o endereço público do motorista; nenhuma chave deve ser enviada ao administrador. A habilitação manual deve ser combinada antes da avaliação.
 
-O plano completo está em [implementation-plan.md](implementation-plan.md). O frontend está implementado e integrado localmente; hospedagem em nuvem e implantação efetiva em Sepolia seguem como próximas entregas. Formulário, apresentação e vídeo ficam para depois.
+O plano completo está em [implementation-plan.md](implementation-plan.md). O frontend está implementado, a factory está implantada em Sepolia e a hospedagem em nuvem segue como próxima entrega. Formulário, apresentação e vídeo ficam para depois.
+
+## Publicação na Vercel
+
+A configuração `vercel.json` usa a raiz do repositório como Root Directory (`.`), instala os workspaces com `npm ci` e publica `frontend/dist`. Mantenha a raiz selecionada ao importar o repositório: o frontend depende também de `shared/` e `deployments/`. Use Node.js 22.x na Vercel. Referência: [configuração de build da Vercel](https://vercel.com/docs/builds/configure-a-build).
+
+1. Configure o `.env` local da raiz conforme a seção Sepolia, abasteça a carteira com ETH de teste e execute `npm run deploy:sepolia`. Não envie a chave privada pelo chat nem à Vercel.
+2. Confira e versione `deployments/sepolia.json` e seu histórico. Verifique a factory no explorador e execute os cenários públicos descritos acima.
+3. Importe o repositório na Vercel com Root Directory `.`. Configure `VITE_NETWORK=sepolia`, `VITE_BASE_PATH=/` e `VITE_PUBLIC_RPC_URL` com um endpoint HTTPS destinado a uso público no navegador. Não cadastre `SEPOLIA_PRIVATE_KEY` ou credenciais privadas na hospedagem.
+4. O comando `npm run frontend:release` verifica o manifest Sepolia, tipos, lint, testes do frontend e build. Sem manifest válido, a publicação é bloqueada; `frontend:build` continua disponível para prévias locais.
+5. Valide a URL de preview: leitura sem carteira, rede 11155111, links do explorador e ciclo com duas carteiras. Registre a URL definitiva aqui depois da publicação e repita o ensaio em outro computador.
+
+A validação do manifest no build é estrutural e não substitui conferir o bytecode e a transação na rede. Republicar o frontend mantém os contratos existentes. Para recuperação, utilize o deployment anterior da Vercel com o manifest correspondente.
+
+Atualização em 03/12/2026: contratos implantados em Sepolia e build de entrega validado. A publicação na Vercel e a URL pública continuam pendentes.
+
+## Implantação Sepolia — 03/12/2026
+
+| Evidência | Valor |
+| --- | --- |
+| Chain ID | `11155111` |
+| Factory | [`0x6FF733144184E03E32E9D80B5A51Fe114Cfd6c0d`](https://sepolia.etherscan.io/address/0x6FF733144184E03E32E9D80B5A51Fe114Cfd6c0d) |
+| Transação | [`0xab250dc8b2e9f0a70c0cadb7848e1fcb88a2d6a3df6c35014079f747f63b3023`](https://sepolia.etherscan.io/tx/0xab250dc8b2e9f0a70c0cadb7848e1fcb88a2d6a3df6c35014079f747f63b3023) |
+| Bloco | `12261929` |
+| Administrador e motorista habilitado | `0x5DF398Ef6858187aDE9b9bF4D81591B4fa39e9c2` |
+| Prazos | aceite 300 s; início 300 s; conclusão 900 s |
+| Gas da implantação da factory | `15290583` |
+| Custo da implantação da factory | `0.015290583` ETH de teste (habilitação do motorista à parte) |
+| Site | publicação na Vercel pendente |
+
+O deploy aguardou duas confirmações. Bytecode e recibo foram consultados novamente e correspondem ao manifest. `frontend:release` passou (tipos, lint, 19 testes e build); o manifest do artefato corresponde ao de Sepolia. O RPC público padrão respondeu ao chain ID e retornou CORS `*`; consulta de histórico e sincronização devem ser exercitadas no ensaio público. A checagem do artefato não encontrou a chave privada nem a URL de RPC privada usada na implantação.
+
+O manifest registra a revisão Git e `sourceDirty=true`, pois os preparativos de hospedagem ainda eram alterações locais no momento do deploy. Preserve o manifest e o histórico junto da versão entregue. Não é necessário implantar outra factory para publicar o frontend.
+
+A verificação de código-fonte no explorador ainda está pendente. O arquivo `deployments/verification/sepolia-standard-input.json` contém a entrada completa do compilador para a opção Solidity Standard JSON Input do Etherscan. Selecione o compilador `v0.8.17+commit.8df45f5f`, contrato `contracts/RideFactory.sol:RideFactory` e argumentos de construção `300, 300, 900` (ABI-encoded, quando solicitado). As configurações de otimização já estão na entrada JSON. Isso prepara a verificação, sem declarar o código como verificado.
+
+Os cenários públicos de conclusão/pagamento, cancelamento/reembolso e expiração/reembolso com duas carteiras ainda não foram executados. A carteira atualmente habilitada também é administradora; use outra carteira como passageiro no ensaio.

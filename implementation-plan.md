@@ -1,5 +1,9 @@
 # Requisitos e plano de implementação da dApp de corridas P2P
 
+## Atualização de implantação — 03/12/2026
+
+Factory implantada em Ethereum Sepolia (chain ID 11155111): `0x6FF733144184E03E32E9D80B5A51Fe114Cfd6c0d`, bloco 12261929. Manifest e histórico em `deployments/`; motorista configurado habilitado. Recibo e hash do bytecode conferidos na rede após o deploy. O build `frontend:release` passou com o manifest real, tipos, lint e 19 testes. Vercel preparada na raiz do repositório; site ainda não publicado. Entrada Standard JSON exportada para verificação de código-fonte no explorador, ainda pendente. Ensaio com duas carteiras e três cenários públicos também pendente. As seções datadas de 02/12 abaixo preservam o diagnóstico anterior; esta atualização prevalece quanto ao deploy.
+
 ## Objetivo e referência
 
 Entregar uma dApp com frontend funcional e organizado, acessível por uma URL pública HTTPS, e contratos implantados na rede de teste Sepolia, conforme a especificação da disciplina. Pares e avaliadores devem conseguir consultar a aplicação e executar o fluxo de passageiro e motorista com suas próprias carteiras, sem executar um nó ou instalar o projeto. Manter a rede local para desenvolvimento e testes automatizados.
@@ -175,7 +179,7 @@ Separar apresentação, acesso à blockchain e configuração. As telas não dev
 
 ### Hospedagem do frontend
 
-- Proposta inicial: GitHub Pages, com build estático via GitHub Actions, conforme o [guia de deploy do Vite](https://vite.dev/guide/static-deploy). Confirmar disponibilidade do Pages para o repositório antes de executar essa etapa. O entregável é uma URL HTTPS estável durante o período de avaliação, registrada no README.
+- Hospedagem escolhida pelo usuário em 03/12/2026: **Vercel**. Configuração versionada em `vercel.json`, com raiz do repositório, instalação dos workspaces e saída `frontend/dist`. O build de entrega (`frontend:release`) exige manifest Sepolia válido antes de executar tipos, lint, testes e build. O entregável é uma URL HTTPS estável durante o período de avaliação, registrada no README. O deploy em Sepolia foi concluído; publicação do site e ensaio público permanecem pendentes.
 - Configurar o `base` do Vite para o caminho publicado e usar navegação por hash para detalhes de corridas, permitindo abrir links e recarregar sem depender de regras de reescrita do servidor. Links internos e recursos devem funcionar a partir da URL final.
 - Publicar somente após testes dos contratos, verificações de tipos/lint e build do frontend passarem. Produzir o artefato estático com o manifest da testnet; disponibilizar a versão anterior do site para recuperação em caso de falha. Republicar o front não altera os contratos já implantados.
 - Usar um RPC HTTPS acessível no navegador para leitura sem carteira, validando CORS, limites de logs e comportamento em indisponibilidade. Transações e assinaturas são autorizadas pela carteira do usuário. O site não precisa de backend próprio para o volume da demonstração.
