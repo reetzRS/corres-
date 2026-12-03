@@ -14,6 +14,7 @@
     "export:contracts": "hardhat run scripts/export-contracts.js",
     "frontend": "npm run dev --workspace frontend",
     "frontend:build": "npm run build --workspace frontend",
+    "frontend:release": "node scripts/check-public-deployment.js && npm run frontend:check && npm run frontend:test && npm run frontend:build",
     "frontend:check": "npm run check --workspace frontend",
     "frontend:test": "npm run test --workspace frontend",
     "frontend:e2e": "npm run test:e2e --workspace frontend"
